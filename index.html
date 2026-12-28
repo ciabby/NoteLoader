@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portale Appunti</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            red: '#C62828',
+                            redDark: '#B71C1C',
+                            blue: '#1565C0',
+                            blueDark: '#0D47A1',
+                            green: '#2E7D32',
+                            greenDark: '#1B5E20',
+                            bg: '#F3F4F6',
+                            text: '#1F2937'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Personalizzazione scrollbar per sidebar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #F3F4F6;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* Evidenziazione Drag & Drop */
+        .drag-active {
+            border-color: #1565C0 !important;
+            background-color: #EFF6FF !important;
+        }
+    </style>
+</head>
+<body class="bg-[#F3F4F6] text-[#1F2937] font-sans h-screen flex flex-col overflow-hidden">
+
+    <!-- 1. BARRA DI NAVIGAZIONE FISSA IN ALTO -->
+    <header class="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm shrink-0">
+        <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Sinistra: Menu Mobile + Titolo + Link Convertitore -->
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="mobile-menu-btn" type="button" aria-label="Apri elenco appunti"
+                    class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#1565C0]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="w-9 h-9 rounded-lg bg-[#C62828] text-white flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <span class="font-bold text-lg text-[#1F2937] hidden sm:inline">Portale Appunti</span>
+                </div>
+
+                <!-- Collegamento fisso a convertitore_appunti.html -->
+                <a href="#convertitore"
+                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-[#C62828] hover:bg-red-100 transition-colors text-sm font-semibold truncate">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                    </svg>
+                    <span class="truncate">Converti appunti</span>
+                    
+                </a>
+            </div>
+
+            <!-- Destra: Pulsante Carica Pagine -->
+            <div class="flex items-center gap-2 shrink-0">
+                <input type="file" id="file-input" accept=".html,.htm,.txt,.md" multiple class="hidden">
+                <label for="file-input"
+                       class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1565C0] hover:bg-[#0D47A1] text-white text-sm font-semibold shadow-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span class="hidden sm:inline">Carica Pagine (Appunti)</span>
+                    <span class="sm:hidden">Carica</span>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENITORE PRINCIPALE -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- Backdrop mobile per sidebar -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"></div>
+
+        <!-- 2. SIDEBAR LATERALE (Elenco Pagine Caricate) -->
+        <aside id="sidebar"
+               class="fixed lg:static inset-y-0 left-0 top-16 lg:top-0 z-30 w-80 max-w-[85vw] bg-white border-r border-gray-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+            
+            <!-- Header Sidebar: Contatore + Ricerca -->
+            <div class="p-4 border-b border-gray-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500">Le Tue Pagine</h2>
+                    <span id="page-count" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-50 text-[#1565C0] border border-blue-200">
+                        0 pagine
+                    </span>
+                </div>
+
+                <!-- Barra di ricerca -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Filtra per titolo o nome file..."
+                           class="w-full pl-9 pr-3 py-2 text-sm bg-[#F3F4F6] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white transition-colors">
+                </div>
+            </div>
+
+            <!-- Lista Pagine -->
+            <div id="pages-list" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scroll">
+                <!-- Popolato dinamicamente da JS -->
+            </div>
+
+            <!-- Footer Sidebar: Svuota tutto -->
+            <div class="p-3 border-t border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
+                <span id="storage-status" class="text-[11px] text-gray-500 truncate">Salvataggio locale attivo</span>
+                <button id="clear-all-btn" type="button"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#C62828] hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    Svuota tutto
+                </button>
+            </div>
+        </aside>
+
+        <!-- 3. AREA PRINCIPALE (Welcome State o Visualizzatore iframe) -->
+        <main id="drop-zone" class="flex-1 flex flex-col overflow-hidden bg-[#F3F4F6] relative">
+
+            <!-- Schermata di Benvenuto (visibile se non ci sono pagine o nessuna selezionata) -->
+            <div id="welcome-view" class="flex-1 overflow-y-auto p-6 sm:p-10 flex items-center justify-center">
+                <div class="max-w-2xl w-full bg-white rounded-2xl border border-gray-200 shadow-sm p-8 sm:p-10 text-center">
+                    <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-red-50 text-[#C62828] flex items-center justify-center">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-[#C62828] mb-3">Benvenuto nel Portale Appunti</h1>
+                    <p class="text-gray-600 mb-6 leading-relaxed">
+                        Trascina qui una o più pagine di appunti in formato <strong>.html</strong> (generate con
+                        <a href="#convertitore" class="text-[#C62828] font-semibold underline hover:text-[#B71C1C]">il convertitore</a>),
+                        oppure file <strong>.txt</strong> / <strong>.md</strong> per visualizzarli e conservarli nel browser.
+                    </p>
+
+                    <!-- Box Drag & Drop -->
+                    <label for="file-input"
+                           class="block cursor-pointer border-2 border-dashed border-gray-300 hover:border-[#1565C0] hover:bg-blue-50/40 rounded-xl p-8 mb-6 transition-colors">
+                        <p class="text-sm font-semibold text-[#1565C0] mb-1">Clicca per selezionare i file oppure trascinali qui</p>
+                        <p class="text-xs text-gray-500">Supporta caricamento multiplo (.html, .htm, .txt, .md)</p>
+                    </label>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <a href="#convertitore"
+                           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-gray-50 text-[#1F2937] border border-gray-300 text-sm font-semibold transition-colors">
+                            Vai al Convertitore
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualizzatore della Pagina Attiva -->
+            <div id="viewer-view" class="hidden flex-1 flex flex-col overflow-hidden">
+                <!-- Barra superiore del visualizzatore -->
+                <div class="bg-white border-b border-gray-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="min-w-0 flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#2E7D32] shrink-0"></span>
+                        <div class="min-w-0">
+                            <h3 id="active-title" class="text-sm sm:text-base font-bold text-[#1F2937] truncate">Titolo Pagina</h3>
+                            <p id="active-filename" class="text-xs text-gray-500 truncate">nomefile.html</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        <button id="prev-btn" type="button" title="Pagina Precedente"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                            <span class="hidden sm:inline">Precedente</span>
+                        </button>
+
+                        <button id="next-btn" type="button" title="Pagina Successiva"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                            <span class="hidden sm:inline">Successiva</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+
+                        <button id="open-tab-btn" type="button" title="Apri in nuova scheda"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs sm:text-sm font-semibold text-[#1565C0] transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                            </svg>
+                            <span class="hidden md:inline">Apri in nuova scheda</span>
+                        </button>
+
+                        <button id="print-btn" type="button" title="Stampa"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#C62828] hover:bg-[#B71C1C] text-xs sm:text-sm font-semibold text-white transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                            </svg>
+                            <span class="hidden md:inline">Stampa</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- iframe sicuro per preservare tutti gli stili originali degli appunti -->
+                <div class="flex-1 p-2 sm:p-4 overflow-hidden">
+                    <div class="w-full h-full bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                        <iframe id="note-iframe" title="Visualizzatore Appunti"
+                                class="w-full h-full border-0 bg-white"
+                                sandbox="allow-same-origin allow-modals allow-scripts"></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overlay Drag & Drop globale -->
+            <div id="drag-overlay" class="hidden absolute inset-4 z-50 border-4 border-dashed border-[#1565C0] bg-blue-50/90 rounded-2xl flex flex-col items-center justify-center pointer-events-none">
+                <svg class="w-14 h-14 text-[#1565C0] mb-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="text-xl font-bold text-[#1565C0]">Rilascia qui i file degli appunti</p>
+                <p class="text-sm text-gray-600 mt-1">(.html, .htm, .txt, .md)</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALE DI CONFERMA PERSONALIZZATA (sostituisce confirm) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-gray-200">
+            <h3 id="confirm-title" class="text-lg font-bold text-[#1F2937] mb-2">Conferma</h3>
+            <p id="confirm-message" class="text-sm text-gray-600 mb-6"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirm-cancel" type="button"
+                        class="px-4 py-2 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    Annulla
+                </button>
+                <button id="confirm-ok" type="button"
+                        class="px-4 py-2 rounded-lg bg-[#C62828] hover:bg-[#B71C1C] text-sm font-semibold text-white">
+                    Conferma
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICHE -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white bg-[#1F2937] transition-all"></div>
+
+    <script>
+        const STORAGE_KEY = 'portale_appunti_pages_v1';
+        let pages = [];
+        let activePageId = null;
+        let searchQuery = '';
+        let confirmCallback = null;
+
+        // Elementi DOM
+        const fileInput = document.getElementById('file-input');
+        const pagesList = document.getElementById('pages-list');
+        const pageCount = document.getElementById('page-count');
+        const searchInput = document.getElementById('search-input');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const storageStatus = document.getElementById('storage-status');
+        const welcomeView = document.getElementById('welcome-view');
+        const viewerView = document.getElementById('viewer-view');
+        const noteIframe = document.getElementById('note-iframe');
+        const activeTitle = document.getElementById('active-title');
+        const activeFilename = document.getElementById('active-filename');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const openTabBtn = document.getElementById('open-tab-btn');
+        const printBtn = document.getElementById('print-btn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const dropZone = document.getElementById('drop-zone');
+        const dragOverlay = document.getElementById('drag-overlay');
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmTitle = document.getElementById('confirm-title');
+        const confirmMessage = document.getElementById('confirm-message');
+        const confirmCancel = document.getElementById('confirm-cancel');
+        const confirmOk = document.getElementById('confirm-ok');
+        const toastEl = document.getElementById('toast');
+
+        // Toast di notifica
+        let toastTimer;
+        function showToast(msg, type = 'info') {
+            toastEl.textContent = msg;
+            toastEl.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white transition-all';
+            if (type === 'success') toastEl.classList.add('bg-[#2E7D32]');
+            else if (type === 'error') toastEl.classList.add('bg-[#C62828]');
+            else toastEl.classList.add('bg-[#1565C0]');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.add('hidden');
+            }, 3200);
+        }
+
+        // Modale di conferma personalizzata
+        function openConfirm(title, message, onConfirm) {
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            confirmCallback = onConfirm;
+            confirmModal.classList.remove('hidden');
+        }
+        confirmCancel.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            confirmCallback = null;
+        });
+        confirmOk.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            if (typeof confirmCallback === 'function') confirmCallback();
+            confirmCallback = null;
+        });
+
+        // Gestione Sidebar Mobile
+        function toggleMobileSidebar(show) {
+            if (show) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebarBackdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebarBackdrop.classList.add('hidden');
+            }
+        }
+        mobileMenuBtn.addEventListener('click', () => toggleMobileSidebar(sidebar.classList.contains('-translate-x-full')));
+        sidebarBackdrop.addEventListener('click', () => toggleMobileSidebar(false));
+
+        // Salvataggio in localStorage con gestione quota
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
+                storageStatus.textContent = 'Salvataggio locale attivo';
+                storageStatus.className = 'text-[11px] text-[#2E7D32] truncate';
+            } catch (err) {
+                storageStatus.textContent = 'Limite spazio raggiunto (solo memoria)';
+                storageStatus.className = 'text-[11px] text-[#C62828] truncate';
+                showToast('Spazio locale esaurito: le pagine restano in memoria per questa sessione.', 'error');
+            }
+        }
+
+        // Caricamento iniziale da localStorage
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        // Scarta l'esempio salvato in precedenza nel browser
+                        pages = parsed.filter(p => !String(p.id).startsWith('demo_'));
+                        if (pages.length !== parsed.length) saveToStorage();
+                        if (pages.length > 0) activePageId = pages[0].id;
+                    }
+                }
+            } catch (err) {
+                console.error('Errore lettura localStorage:', err);
+            }
+        }
+
+        // Estrazione titolo da HTML o nome file
+        function extractTitle(content, filename) {
+            const titleMatch = content.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+            if (titleMatch && titleMatch[1].trim()) {
+                return titleMatch[1].replace(/\s+/g, ' ').trim();
+            }
+            const h1Match = content.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+            if (h1Match && h1Match[1].trim()) {
+                return h1Match[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+            }
+            return filename.replace(/\.(html|htm|txt|md)$/i, '');
+        }
+
+        // Avvolge file .txt / .md in una pagina HTML pulita
+        function wrapPlainTextAsHtml(text, title) {
+            const escaped = text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            return `<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>${title}</title>
+<style>
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #FFFFFF; color: #1F2937; padding: 32px; line-height: 1.65; max-width: 900px; margin: 0 auto; }
+  h1 { color: #C62828; border-bottom: 2px solid #E5E7EB; padding-bottom: 10px; }
+  pre { background: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 8px; padding: 16px; white-space: pre-wrap; word-wrap: break-word; font-family: Consolas, monospace; font-size: 0.95em; }
+</style>
+</head>
+<body>
+  <h1>${title}</h1>
+  <pre>${escaped}</pre>
+</body>
+</html>`;
+        }
+
+        // Elaborazione file caricati
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList);
+            if (!files.length) return;
+
+            let addedCount = 0;
+            for (const file of files) {
+                const lower = file.name.toLowerCase();
+                if (!/\.(html|htm|txt|md)$/.test(lower)) {
+                    showToast(`Formato non supportato: ${file.name}`, 'error');
+                    continue;
+                }
+                try {
+                    let content = await file.text();
+                    let title = file.name.replace(/\.(html|htm|txt|md)$/i, '');
+
+                    if (/\.(txt|md)$/.test(lower)) {
+                        content = wrapPlainTextAsHtml(content, title);
+                    } else {
+                        title = extractTitle(content, file.name);
+                    }
+
+                    const newPage = {
+                        id: 'page_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                        filename: file.name,
+                        title: title,
+                        content: content,
+                        addedAt: new Date().toLocaleDateString('it-IT')
+                    };
+                    pages.push(newPage);
+                    activePageId = newPage.id;
+                    addedCount++;
+                } catch (err) {
+                    showToast(`Errore nella lettura di ${file.name}`, 'error');
+                }
+            }
+
+            if (addedCount > 0) {
+                saveToStorage();
+                render();
+                showToast(
+                    addedCount === 1 ? '1 pagina caricata con successo!' : `${addedCount} pagine caricate con successo!`,
+                    'success'
+                );
+            }
+            fileInput.value = '';
+        }
+
+        // Eliminazione singola pagina
+        function deletePage(id) {
+            const target = pages.find(p => p.id === id);
+            if (!target) return;
+            openConfirm(
+                'Elimina pagina',
+                `Vuoi rimuovere "${target.title}" dal portale?`,
+                () => {
+                    const idx = pages.findIndex(p => p.id === id);
+                    pages.splice(idx, 1);
+                    if (activePageId === id) {
+                        activePageId = pages.length > 0 ? pages[Math.max(0, idx - 1)].id : null;
+                    }
+                    saveToStorage();
+                    render();
+                    showToast('Pagina eliminata.');
+                }
+            );
+        }
+
+        // Svuota tutto
+        clearAllBtn.addEventListener('click', () => {
+            if (pages.length === 0) return;
+            openConfirm(
+                'Svuota tutto',
+                'Sei sicuro di voler eliminare tutte le pagine caricate?',
+                () => {
+                    pages = [];
+                    activePageId = null;
+                    saveToStorage();
+                    render();
+                    showToast('Tutte le pagine sono state rimosse.');
+                }
+            );
+        });
+
+        // Rendering dell'interfaccia
+        function render() {
+            const total = pages.length;
+            pageCount.textContent = total === 1 ? '1 pagina' : `${total} pagine`;
+            clearAllBtn.disabled = total === 0;
+
+            // Filtro ricerca
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = pages.filter(p =>
+                p.title.toLowerCase().includes(q) || p.filename.toLowerCase().includes(q)
+            );
+
+            // Render lista sidebar
+            pagesList.innerHTML = '';
+            if (filtered.length === 0) {
+                pagesList.innerHTML = `
+                    <div class="text-center py-8 px-4 text-sm text-gray-500">
+                        ${total === 0 ? 'Nessuna pagina caricata.' : 'Nessun risultato per la ricerca.'}
+                    </div>`;
+            } else {
+                filtered.forEach(page => {
+                    const isActive = page.id === activePageId;
+                    const item = document.createElement('div');
+                    item.className = `group flex items-start justify-between gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
+                        isActive
+                            ? 'bg-blue-50 border-[#1565C0] shadow-sm'
+                            : 'bg-white border-gray-200 hover:bg-gray-50'
+                    }`;
+                    item.innerHTML = `
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold truncate ${isActive ? 'text-[#1565C0]' : 'text-[#1F2937]'}">${escapeHtml(page.title)}</p>
+                            <p class="text-xs text-gray-500 truncate mt-0.5">${escapeHtml(page.filename)}</p>
+                        </div>
+                        <button type="button" title="Elimina pagina"
+                                class="delete-btn p-1.5 rounded-lg text-gray-400 hover:text-[#C62828] hover:bg-red-50 transition-colors shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    `;
+                    item.addEventListener('click', (e) => {
+                        if (e.target.closest('.delete-btn')) return;
+                        activePageId = page.id;
+                        render();
+                        toggleMobileSidebar(false);
+                    });
+                    item.querySelector('.delete-btn').addEventListener('click', () => deletePage(page.id));
+                    pagesList.appendChild(item);
+                });
+            }
+
+            // Render area principale
+            const activePage = pages.find(p => p.id === activePageId);
+            if (!activePage) {
+                welcomeView.classList.remove('hidden');
+                viewerView.classList.add('hidden');
+                noteIframe.srcdoc = '';
+            } else {
+                welcomeView.classList.add('hidden');
+                viewerView.classList.remove('hidden');
+                activeTitle.textContent = activePage.title;
+                activeFilename.textContent = activePage.filename;
+                noteIframe.srcdoc = activePage.content;
+
+                const idx = pages.findIndex(p => p.id === activePage.id);
+                prevBtn.disabled = idx <= 0;
+                nextBtn.disabled = idx >= pages.length - 1;
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Event Listeners controlli
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            render();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            const idx = pages.findIndex(p => p.id === activePageId);
+            if (idx > 0) {
+                activePageId = pages[idx - 1].id;
+                render();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            const idx = pages.findIndex(p => p.id === activePageId);
+            if (idx >= 0 && idx < pages.length - 1) {
+                activePageId = pages[idx + 1].id;
+                render();
+            }
+        });
+
+        openTabBtn.addEventListener('click', () => {
+            const activePage = pages.find(p => p.id === activePageId);
+            if (!activePage) return;
+            const blob = new Blob([activePage.content], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank', 'noopener');
+        });
+
+        printBtn.addEventListener('click', () => {
+            try {
+                noteIframe.contentWindow.focus();
+                noteIframe.contentWindow.print();
+            } catch (err) {
+                showToast('Usa "Apri in nuova scheda" per stampare questa pagina.', 'info');
+            }
+        });
+
+        // Drag & Drop su tutta l'area principale
+        let dragCounter = 0;
+        dropZone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dragCounter++;
+            dragOverlay.classList.remove('hidden');
+        });
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dragCounter--;
+            if (dragCounter <= 0) {
+                dragCounter = 0;
+                dragOverlay.classList.add('hidden');
+            }
+        });
+        dropZone.addEventListener('dragover', (e) => e.preventDefault());
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            dragOverlay.classList.add('hidden');
+            if (e.dataTransfer && e.dataTransfer.files) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        // Avvio
+        loadFromStorage();
+        render();
+    </script>
+    <!-- ===== CONVERTITORE (integrato) ===== -->
+    <iframe id="converter-frame" title="Convertitore di appunti" style="display:none;position:fixed;inset:0;width:100%;height:100%;border:0;background:#F3F4F6;z-index:100"></iframe>
+    <template id="converter-template">
+
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertitore di Appunti</title>
+    <!-- pdf.js per leggere file .pdf direttamente nel browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #F3F4F6;
+            color: #1F2937;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        header {
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #D1D5DB;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #C62828;
+        }
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button, .file-label {
+            background-color: #FFFFFF;
+            color: #1F2937;
+            border: 1px solid #D1D5DB;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+        button:hover, .file-label:hover {
+            background-color: #F3F4F6;
+        }
+        .btn-primary {
+            background-color: #C62828;
+            color: #FFFFFF;
+            border-color: #C62828;
+        }
+        .btn-primary:hover {
+            background-color: #B71C1C;
+        }
+        .btn-secondary {
+            background-color: #1565C0;
+            color: #FFFFFF;
+            border-color: #1565C0;
+        }
+        .btn-secondary:hover {
+            background-color: #0D47A1;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 16px;
+            padding: 16px;
+            overflow: hidden;
+        }
+        .panel {
+            background-color: #FFFFFF;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-header {
+            background-color: #F9FAFB;
+            border-bottom: 1px solid #E5E7EB;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .input-legend {
+            background-color: #F9FAFB;
+            border-bottom: 1px solid #E5E7EB;
+            padding: 10px 16px;
+            font-size: 0.82rem;
+            color: #374151;
+            line-height: 1.45;
+        }
+        .input-legend code {
+            background-color: #E5E7EB;
+            color: #111827;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+        .input-legend .legend-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            margin-top: 4px;
+        }
+
+        textarea {
+            flex: 1;
+            width: 100%;
+            border: none;
+            padding: 16px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            color: #111827;
+        }
+        #preview-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 32px;
+            background-color: #FFFFFF;
+        }
+
+        /* Stili degli appunti formattati (tema chiaro) */
+        .notes-content h1 {
+            color: #C62828;
+            text-align: center;
+            border-bottom: 3px solid #E5E7EB;
+            padding-bottom: 12px;
+            margin-top: 0;
+        }
+        .notes-content h2 {
+            color: #C62828;
+            margin-top: 32px;
+            border-bottom: 2px solid #E5E7EB;
+            padding-bottom: 5px;
+        }
+        .notes-content h3 {
+            color: #C62828;
+            margin-top: 20px;
+            margin-bottom: 6px;
+        }
+        .notes-content .legend {
+            background-color: #F3F4F6;
+            border: 1px solid #D1D5DB;
+            padding: 10px 16px;
+            border-radius: 6px;
+            margin-bottom: 22px;
+            font-size: 0.88em;
+        }
+        .red { color: #C62828; }
+        .blue { color: #1565C0; }
+        .green { color: #2E7D32; }
+        .dark { color: #1F2937; }
+        .notes-content .orig span { color: inherit; }
+
+        .notes-content p {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .notes-content ul {
+            padding-left: 22px;
+            margin: 6px 0 12px 0;
+        }
+        .notes-content li {
+            margin-bottom: 6px;
+        }
+        .code-box {
+            background-color: #1E1E1E;
+            border: 1px solid #3C3C3C;
+            border-radius: 6px;
+            padding: 14px 16px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.92em;
+            color: #D4D4D4;
+            overflow-x: auto;
+            margin: 12px 0;
+            line-height: 1.5;
+            white-space: pre;
+        }
+        .notes-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 0.92em;
+        }
+        .notes-content th, .notes-content td {
+            border: 1px solid #D1D5DB;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        .notes-content th {
+            background-color: #F3F4F6;
+            color: #C62828;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 56px 24px;
+            border: 2px dashed #D1D5DB;
+            border-radius: 10px;
+            background-color: #F9FAFB;
+            margin-top: 12px;
+        }
+        .empty-state h2 {
+            margin: 0 0 10px 0;
+            border: none;
+            color: #C62828;
+            font-size: 1.35rem;
+        }
+        .empty-state p {
+            color: #4B5563 !important;
+            margin: 0 0 20px 0 !important;
+        }
+        .empty-state .file-label {
+            display: inline-block;
+            background-color: #C62828;
+            color: #FFFFFF;
+            border-color: #C62828;
+        }
+        .empty-state .file-label:hover {
+            background-color: #B71C1C;
+        }
+
+        /* Regole per stampa PDF a colori senza data/URL */
+        @media print {
+            @page {
+                margin: 0;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body {
+                background-color: #FFFFFF;
+                height: auto;
+                display: block;
+                margin: 1.2cm;
+            }
+            header, .editor-panel, .input-legend, .empty-state {
+                display: none !important;
+            }
+            main {
+                display: block;
+                padding: 0;
+                overflow: visible;
+            }
+            .panel {
+                border: none;
+                overflow: visible;
+            }
+            .panel-header {
+                display: none !important;
+            }
+            #preview-scroll {
+                overflow: visible;
+                padding: 0;
+            }
+            .code-box, table {
+                page-break-inside: avoid;
+            }
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+                height: auto;
+                overflow: visible;
+            }
+            body {
+                height: auto;
+            }
+            textarea {
+                min-height: 260px;
+            }
+        }
+        .alert-label
+        {
+            --tw-text-opacity: 1;
+            color: rgb(198 40 40 / var(--tw-text-opacity, 1));
+            --tw-border-opacity: 1;
+            border-color: rgb(254 202 202 / var(--tw-border-opacity, 1));
+            --tw-bg-opacity: 1;
+            background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));
+            border: 1px solid #D1D5DB;
+            padding: 8px 14px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Convertitore di Appunti → Pagina Web & PDF</h1>
+        <div class="toolbar">
+            <button type="button" onclick="parent.postMessage('torna-al-portale', '*')">← Torna al portale</button>
+            <label class="alert-label" style="background-color: #C62828; color: white;">!! ATTENZIONE, NON CARICARE POWER POINT !!</label>
+            <label class="file-label" for="file-input">.PDF / .DOCX / .DOC / .TXT / .MD</label>
+            <input type="file" id="file-input" accept=".pdf,.doc,.docx,.txt,.md">
+            <button class="btn-secondary" onclick="downloadHTML()">Scarica HTML</button>
+            <button class="btn-primary" onclick="window.print()">Stampa / Salva PDF</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="panel editor-panel">
+            <div class="panel-header">
+                <span>Testo e appunti (incolla o carica un file)</span>
+                <span style="font-weight:400; color:#6B7280; font-size:0.82rem;">Aggiornamento automatico</span>
+            </div>
+            <div class="input-legend">
+                <strong style="color:#111827;">Legenda dei colori:</strong>
+                <div class="legend-grid">
+                    <span><strong class="red">Rosso:</strong> <code>[R]</code>, <code>#</code> / <code>##</code> / <code>###</code>, <code>Definizione:</code>, <code>Avvertenza:</code></span>
+                    <span><strong class="blue">Blu:</strong> <code>[B]</code> o testo normale (spiegazioni)</span>
+                    <span><strong class="green">Verde:</strong> <code>[V]</code>, <code>Esempio:</code>, <code>Es.:</code></span>
+                    <span><strong class="dark">Scuro:</strong> <code>[N]</code>, <code>- </code> / <code>* </code> (elenchi/info)</span>
+                    <span><strong>Codice:</strong> <code>```</code> ... <code>```</code></span>
+                    <span><strong>Tabella:</strong> righe con <code>|</code></span>
+                </div>
+            </div>
+            <textarea id="input-text" placeholder="Esempio:&#10;## BNE&#10;[R] Definizione: salta se Z = 0.&#10;[B] Ripete un ciclo finché i valori sono diversi.&#10;[V] Esempio: CMP R1, R2 -> BNE ciclo"></textarea>
+        </section>
+
+        <section class="panel preview-panel">
+            <div class="panel-header">
+                <span>Anteprima Formattata</span>
+                <span id="status-msg" style="font-weight:400; color:#2E7D32; font-size:0.82rem;"></span>
+            </div>
+            <div id="preview-scroll">
+                <div class="notes-content" id="preview"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        // --- Lettura dei colori originali ---
+        // Da esadecimale a tag: R, V, B oppure '' (nero/grigio/bianco)
+        function colorTag(hex) {
+            if (!/^#?[0-9a-f]{6}$/i.test(hex || '')) return '';
+            const [r, g, b] = hex.replace('#', '').match(/../g).map(x => parseInt(x, 16) / 255);
+            const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+            if (d < 0.2 || d / max < 0.35) return '';
+            let h = max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+            h = (h * 60 + 360) % 360;
+            if (h < 50 || h >= 320) return 'R';
+            return h < 170 ? 'V' : 'B';
+        }
+
+        // segments: [[testo, tag], ...] -> una riga nel formato del convertitore
+        function buildLine(segments, prefix = '') {
+            const merged = [];
+            for (const [t, c] of segments) {
+                const last = merged[merged.length - 1];
+                if (last && (last[1] === c || !t.trim())) last[0] += t;
+                else merged.push([t, c]);
+            }
+            const plain = merged.map(s => s[0]).join('').trim();
+            if (!plain) return '';
+            if (prefix.startsWith('#') || looksLikeCodeLine(plain)) return prefix + plain;
+            if (merged.length === 1 && merged[0][1]) return `${prefix}[${merged[0][1]}] ${plain}`;
+            return prefix + merged.map(([t, c]) => c ? `{${c}}${t}{/}` : t).join('').trim();
+        }
+
+        async function readDocx(arrayBuffer) {
+            const zip = await JSZip.loadAsync(arrayBuffer);
+            const xml = async name => zip.file(name)
+                ? new DOMParser().parseFromString(await zip.file(name).async('string'), 'application/xml') : null;
+            const all = (el, tag) => el ? Array.from(el.getElementsByTagName(tag)) : [];
+            const kid = (el, tag) => el && Array.from(el.childNodes).find(n => n.nodeName === tag);
+            const val = el => el ? el.getAttribute('w:val') : null;
+
+            const styles = {};
+            all(await xml('word/styles.xml'), 'w:style').forEach(s => {
+                styles[s.getAttribute('w:styleId')] = {
+                    name: val(kid(s, 'w:name')) || '',
+                    base: val(kid(s, 'w:basedOn')),
+                    color: val(kid(kid(s, 'w:rPr'), 'w:color'))
+                };
+            });
+            const styleColor = (id, depth = 0) => !styles[id] || depth > 10 ? null
+                : styles[id].color || styleColor(styles[id].base, depth + 1);
+
+            function paragraph(p, inTable) {
+                const pPr = kid(p, 'w:pPr');
+                const pStyle = val(kid(pPr, 'w:pStyle'));
+                const segments = all(p, 'w:r').map(r => {
+                    const rPr = kid(r, 'w:rPr');
+                    const color = val(kid(rPr, 'w:color'))
+                        || styleColor(val(kid(rPr, 'w:rStyle'))) || styleColor(pStyle);
+                    const text = Array.from(r.childNodes).map(n =>
+                        n.nodeName === 'w:t' ? n.textContent : /^w:(tab|br)$/.test(n.nodeName) ? ' ' : '').join('');
+                    return [text, colorTag(color)];
+                });
+                const level = /^(?:heading|titolo) (\d)/i.exec(styles[pStyle]?.name || '');
+                const prefix = inTable ? '' : level ? (level[1] === '1' ? '## ' : '### ')
+                    : kid(pPr, 'w:numPr') ? '- ' : '';
+                return buildLine(segments, prefix);
+            }
+
+            const doc = await xml('word/document.xml');
+            const out = [];
+            (function walk(el) {
+                Array.from(el.childNodes).forEach(n => {
+                    if (n.nodeName === 'w:p') out.push(paragraph(n, false));
+                    else if (n.nodeName === 'w:tbl') {
+                        out.push('');
+                        all(n, 'w:tr').forEach(tr => out.push('| ' + all(tr, 'w:tc')
+                            .map(tc => all(tc, 'w:p').map(p => paragraph(p, true)).join(' ')
+                                .replace(/\[([RBVN])\] (.*)/, '{$1}$2{/}')).join(' | ') + ' |'));
+                        out.push('');
+                    } else if (n.childNodes) walk(n);
+                });
+            })(all(doc, 'w:body')[0]);
+            return out.join('\n');
+        }
+
+        async function readPdfPage(page) {
+            const content = await page.getTextContent();
+            const ops = await page.getOperatorList();
+            const OPS = pdfjsLib.OPS;
+            // Sequenza dei caratteri disegnati, ciascuno con il suo colore
+            const chars = [];
+            const stack = [];
+            let color = '';
+            ops.fnArray.forEach((fn, i) => {
+                const args = ops.argsArray[i];
+                if (fn === OPS.save || fn === OPS.paintFormXObjectBegin) stack.push(color);
+                else if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd) color = stack.pop() || '';
+                else if (fn === OPS.setFillRGBColor) {
+                    color = colorTag(Array.from(args).slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
+                } else if (fn === OPS.showText) {
+                    args[0].forEach(g => {
+                        if (g && g.unicode) for (const ch of g.unicode.normalize('NFKC')) if (ch.trim()) chars.push([ch, color]);
+                    });
+                }
+            });
+
+            let pos = 0, last = '', segments = [];
+            const out = [];
+            for (const item of content.items) {
+                for (const ch of item.str) {
+                    if (ch.trim()) {
+                        const found = chars.slice(pos, pos + 200).findIndex(c => c[0] === ch);
+                        if (found >= 0) { last = chars[pos + found][1]; pos += found + 1; }
+                    }
+                    segments.push([ch, last]);
+                }
+                if (item.hasEOL) { out.push(buildLine(segments)); segments = []; }
+                else segments.push([' ', last]);
+            }
+            out.push(buildLine(segments));
+            return out.join('\n');
+        }
+
+        function formatInline(text) {
+            const codeTokens = [];
+            let s = text.replace(/`([^`]+)`/g, (_, code) => {
+                const idx = codeTokens.length;
+                codeTokens.push(`<code>${escapeHtml(code)}</code>`);
+                return `@@CODE${idx}@@`;
+            });
+
+            s = escapeHtml(s);
+            s = s.replace(/\b(Esempio|Es\.|Esempi|es|ES)\s*:/gi, '<span class="green"><strong>es:</strong></span>');
+            s = s.replace(/\b(Definizione|Def\.|Avvertenza|Attenzione|Nota importante|Nota)\s*:/gi, '<span class="red"><strong>def:</strong></span>');
+            s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            s = s.replace(/\{([RBVN])\}(.*?)\{\/\}/g, (_, c, t) => `<span class="orig ${{ R: 'red', B: 'blue', V: 'green', N: 'dark' }[c]}">${t}</span>`);
+            s = s.replace(/@@CODE(\d+)@@/g, (_, i) => codeTokens[Number(i)]);
+            return s;
+        }
+
+        function looksLikeCodeLine(line) {
+            const t = line.trim();
+            if (!t) return false;
+            if (/^(MOV|MOVS|ADD|ADDS|SUB|SUBS|CMP|LDR|STR|BNE|BGT|BLT|BLO|BCC|BEQ|B|BL|PUSH|POP|NOP|LSL|LSR|ASR|ROR|AND|ORR|EOR|BIC|TST)\b/i.test(t) && (/#|\[|\]|\bR\d+\b/i.test(t))) {
+                return true;
+            }
+            if (/^[A-Za-z_][A-Za-z0-9_]*\s+(DCD|DCB|DCW|FILL|EQU|SPACE)\b/i.test(t)) return true;
+            if (/^[\w.]+:\s*(;.*)?$/.test(t)) return true;
+            if (/^;/.test(t)) return true;
+            return false;
+        }
+
+        function parseNotes(text) {
+            const lines = text.split(/\r?\n/);
+            let html = `<div class="legend">
+                <span class="red"><strong>LEGENDA DEI COLORI:</strong></span><br>
+                <span class="red">■ Rosso = Titoli, definizioni e avvertenze</span> &nbsp;|&nbsp;
+                <span class="blue">■ Blu = Spiegazioni</span> &nbsp;|&nbsp;
+                <span class="green">■ Verde = Esempi</span> &nbsp;|&nbsp;
+                <span class="dark">■ Scuro = Informazioni generali / elenchi</span>
+            </div>`;
+
+            let inCode = false;
+            let codeBuffer = [];
+            let tableRows = [];
+            let inList = false;
+            let currentSection = '';
+
+            function flushTable() {
+                if (tableRows.length === 0) return;
+                html += '<table>';
+                tableRows.forEach((row, idx) => {
+                    const tag = idx === 0 ? 'th' : 'td';
+                    html += '<tr>' + row.map(c => `<${tag}>${formatInline(c.trim())}</${tag}>`).join('') + '</tr>';
+                });
+                html += '</table>';
+                tableRows = [];
+            }
+
+            function closeList() {
+                if (inList) {
+                    html += '</ul>';
+                    inList = false;
+                }
+            }
+
+            function flushCode() {
+                if (codeBuffer.length > 0) {
+                    html += `<div class="code-box">${escapeHtml(codeBuffer.join('\n'))}</div>`;
+                    codeBuffer = [];
+                }
+            }
+
+            for (let i = 0; i < lines.length; i++) {
+                const raw = lines[i];
+                const trimmed = raw.trim();
+
+                if (trimmed.startsWith('```')) {
+                    flushTable();
+                    closeList();
+                    if (inCode) {
+                        flushCode();
+                        inCode = false;
+                    } else {
+                        inCode = true;
+                    }
+                    continue;
+                }
+                if (inCode) {
+                    codeBuffer.push(raw);
+                    continue;
+                }
+
+                if (looksLikeCodeLine(raw)) {
+                    flushTable();
+                    closeList();
+                    codeBuffer.push(raw);
+                    continue;
+                } else if (codeBuffer.length > 0 && !trimmed) {
+                    const nextTrim = (lines[i + 1] || '').trim();
+                    if (!looksLikeCodeLine(nextTrim)) {
+                        flushCode();
+                    } else {
+                        codeBuffer.push('');
+                    }
+                    continue;
+                } else if (codeBuffer.length > 0) {
+                    flushCode();
+                }
+
+                if (!trimmed) {
+                    flushTable();
+                    closeList();
+                    continue;
+                }
+
+                if (trimmed.includes('|')) {
+                    closeList();
+                    if (/^[\|\-\s:]+$/.test(trimmed)) continue;
+                    const cols = trimmed.split('|').filter((c, idx, arr) => {
+                        if (idx === 0 && c.trim() === '') return false;
+                        if (idx === arr.length - 1 && c.trim() === '') return false;
+                        return true;
+                    });
+                    tableRows.push(cols);
+                    continue;
+                } else {
+                    flushTable();
+                }
+
+                if (trimmed.startsWith('### ')) {
+                    closeList();
+                    html += `<h3>${escapeHtml(trimmed.slice(4))}</h3>`;
+                } else if (trimmed.startsWith('## ')) {
+                    closeList();
+                    const title = trimmed.slice(3);
+                    currentSection = title.toLowerCase();
+                    html += `<h2>${escapeHtml(title)}</h2>`;
+                } else if (trimmed.startsWith('# ')) {
+                    closeList();
+                    html += `<h1>${escapeHtml(trimmed.slice(2))}</h1>`;
+                } else if (/^\[(R|B|V|N)\]\s*/i.test(trimmed)) {
+                    closeList();
+                    const match = trimmed.match(/^\[(R|B|V|N)\]\s*(.*)/i);
+                    const tag = match[1].toUpperCase();
+                    const content = match[2];
+                    const colorClass = tag === 'R' ? 'red' : tag === 'V' ? 'green' : tag === 'N' ? 'dark' : 'blue';
+                    const weightOpen = (tag === 'R' || tag === 'V') ? '<strong>' : '';
+                    const weightClose = (tag === 'R' || tag === 'V') ? '</strong>' : '';
+                    html += `<p><span class="${colorClass}">${weightOpen}${formatInline(content)}${weightClose}</span></p>`;
+                } else if (/^[•\-*▪▸]\s+/.test(trimmed)) {
+                    let itemText = trimmed.replace(/^[•\-*▪▸]\s+/, '');
+                    if (!inList) {
+                        html += '<ul>';
+                        inList = true;
+                    }
+                    const tagMatch = itemText.match(/^\[(R|B|V|N)\]\s*(.*)/i);
+                    if (tagMatch) {
+                        const tag = tagMatch[1].toUpperCase();
+                        const body = tagMatch[2];
+                        const colorClass = tag === 'R' ? 'red' : tag === 'V' ? 'green' : tag === 'N' ? 'dark' : 'blue';
+                        html += `<li><span class="${colorClass}">${formatInline(body)}</span></li>`;
+                    } else if (/^esempio\s*:/i.test(itemText)) {
+                        html += `<li><span class="green"><strong>${formatInline(itemText)}</strong></span></li>`;
+                    } else if (/^(definizione|avvertenza|attenzione|nota)\s*:/i.test(itemText)) {
+                        html += `<li><span class="red"><strong>${formatInline(itemText)}</strong></span></li>`;
+                    } else {
+                        html += `<li><span class="dark">${formatInline(itemText)}</span></li>`;
+                    }
+                } else if (/^(definizione|def\.|avvertenza|attenzione|nota importante|teorema|assioma)\s*[:(]/i.test(trimmed)) {
+                    closeList();
+                    html += `<p><span class="red"><strong>${formatInline(trimmed)}</strong></span></p>`;
+                } else if (/^(esempio|es\.|esempi)\s*[:\-–]/i.test(trimmed) || (/\b(esempio|e\.g\.)\s*:/i.test(trimmed) && trimmed.length < 180)) {
+                    closeList();
+                    html += `<p><span class="green"><strong>${formatInline(trimmed)}</strong></span></p>`;
+                } else if (/\besempio\s*:/i.test(trimmed)) {
+                    closeList();
+                    const parts = trimmed.split(/(esempio\s*:.*)/i);
+                    const before = parts[0] ? `<span class="blue">${formatInline(parts[0].trim())}</span>` : '';
+                    const ex = parts[1] ? `<br><span class="green"><strong>${formatInline(parts[1].trim())}</strong></span>` : '';
+                    html += `<p>${before}${ex}</p>`;
+                } else if (/^(riepilogo|panoramica|introduzione|indice)\b/i.test(trimmed) || currentSection.includes('riepilogo')) {
+                    closeList();
+                    html += `<p><span class="dark">${formatInline(trimmed)}</span></p>`;
+                } else {
+                    closeList();
+                    html += `<p><span class="blue">${formatInline(trimmed)}</span></p>`;
+                }
+            }
+
+            flushCode();
+            closeList();
+            flushTable();
+            return html;
+        }
+
+        const inputEl = document.getElementById('input-text');
+        const previewEl = document.getElementById('preview');
+        const statusEl = document.getElementById('status-msg');
+
+        function render() {
+            if (!inputEl.value.trim()) {
+                previewEl.innerHTML = `
+                    <div class="empty-state">
+                        <h2>Nessun appunto caricato</h2>
+                        <p>Seleziona un file <strong>.PDF</strong>, <strong>.DOCX</strong>, <strong>.DOC</strong>, <strong>.TXT</strong> o <strong>.MD</strong> oppure incolla il testo a sinistra per generare la pagina.</p>
+                        <label class="file-label" for="file-input">Scegli file da caricare</label>
+                    </div>`;
+                return;
+            }
+            previewEl.innerHTML = parseNotes(inputEl.value);
+        }
+
+        inputEl.addEventListener('input', render);
+
+        function downloadHTML() {
+            const fullHtml = `<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appunti Esportati</title>
+<style>
+body { background:#FAFAFA; color:#1F2937; font-family:'Segoe UI',Roboto,Arial,sans-serif; line-height:1.6; padding:30px 20px; margin:0; }
+.container { max-width:960px; margin:0 auto; background:#FFF; padding:40px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+h1,h2,h3 { color:#C62828; }
+h1 { text-align:center; border-bottom:3px solid #E5E7EB; padding-bottom:12px; margin-top:0; }
+h2 { border-bottom:2px solid #E5E7EB; padding-bottom:5px; margin-top:32px; }
+.legend { background:#F3F4F6; border:1px solid #D1D5DB; padding:12px 16px; border-radius:6px; margin-bottom:22px; font-size:0.9em; }
+.red { color:#C62828; } .blue { color:#1565C0; } .green { color:#2E7D32; } .dark { color:#1F2937; } .orig span { color:inherit; }
+.code-box { background:#1E1E1E; border:1px solid #3C3C3C; border-radius:6px; padding:14px; font-family:Consolas,monospace; color:#D4D4D4; white-space:pre; overflow-x:auto; margin:12px 0; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font-size:0.92em; }
+th,td { border:1px solid #D1D5DB; padding:8px 10px; text-align:left; }
+th { background:#F3F4F6; color:#C62828; }
+.btn-pdf { background:#C62828; color:#FFF; border:none; padding:10px 18px; border-radius:6px; font-weight:bold; cursor:pointer; display:block; margin:0 auto 20px auto; }
+@media print {
+  @page { margin: 0; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background:#FFF; margin:1.2cm; padding:0; }
+  .container { box-shadow:none; padding:0; max-width:100%; }
+  .btn-pdf { display:none; }
+  .code-box, table { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<button class="btn-pdf" onclick="window.print()">Stampa / Salva PDF</button>
+${previewEl.innerHTML}
+</div>
+</body>
+</html>`;
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'appunti_formattati.html';
+            a.click();
+        }
+
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            statusEl.textContent = 'Caricamento file...';
+
+            const lowerName = file.name.toLowerCase();
+            if (lowerName.endsWith('.pdf')) {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    let fullText = `# ${file.name.replace(/\.pdf$/i, '')}\n\n`;
+                    for (let p = 1; p <= pdf.numPages; p++) {
+                        const page = await pdf.getPage(p);
+                        fullText += `## Pagina ${p}\n` + await readPdfPage(page) + '\n\n';
+                    }
+                    inputEl.value = fullText;
+                    render();
+                    statusEl.textContent = `PDF letto (${pdf.numPages} pagine)`;
+                } catch (err) {
+                    statusEl.textContent = 'Errore lettura PDF';
+                    alert('Impossibile leggere il PDF: ' + err.message);
+                }
+            } else if (lowerName.endsWith('.docx')) {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const title = file.name.replace(/\.docx$/i, '');
+                    inputEl.value = `# ${title}\n\n` + (await readDocx(arrayBuffer)).trim();
+                    render();
+                    statusEl.textContent = 'DOCX letto';
+                } catch (err) {
+                    statusEl.textContent = 'Errore lettura DOCX';
+                    alert('Impossibile leggere il DOCX: ' + err.message);
+                }
+            } else if (lowerName.endsWith('.doc')) {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    // Prova prima con mammoth (alcuni file rinominati .doc sono in realtà DOCX)
+                    try {
+                        const result = await mammoth.extractRawText({ arrayBuffer });
+                        if (result.value && result.value.trim().length > 0) {
+                            const title = file.name.replace(/\.doc$/i, '');
+                            inputEl.value = `# ${title}\n\n` + result.value.trim();
+                            render();
+                            statusEl.textContent = 'DOC letto';
+                            return;
+                        }
+                    } catch (_) {}
+
+                    // Fallback binario per file .doc legacy (estrazione stringhe leggibili)
+                    const bytes = new Uint8Array(arrayBuffer);
+                    let rawText = '';
+                    let current = '';
+                    for (let i = 0; i < bytes.length; i++) {
+                        const b = bytes[i];
+                        if ((b >= 32 && b <= 126) || b === 10 || b === 13 || b === 9 || (b >= 192 && b <= 255)) {
+                            current += String.fromCharCode(b);
+                        } else {
+                            if (current.trim().length >= 4) {
+                                rawText += current.trim() + '\n';
+                            }
+                            current = '';
+                        }
+                    }
+                    if (current.trim().length >= 4) rawText += current.trim() + '\n';
+
+                    const cleaned = rawText
+                        .replace(/\r/g, '')
+                        .replace(/(Normal|Microsoft Word|Document|MSWordDoc|Word\.Document\.\d+)/g, '')
+                        .replace(/\n{3,}/g, '\n\n')
+                        .trim();
+
+                    if (!cleaned) {
+                        throw new Error('Formato .doc binario non estraibile nel browser. Convertilo in .docx o .pdf.');
+                    }
+                    const title = file.name.replace(/\.doc$/i, '');
+                    inputEl.value = `# ${title}\n\n` + cleaned;
+                    render();
+                    statusEl.textContent = 'DOC letto (estrazione parziale)';
+                } catch (err) {
+                    statusEl.textContent = 'Errore lettura DOC';
+                    alert('Impossibile leggere il DOC: ' + err.message);
+                }
+            } else {
+                const text = await file.text();
+                inputEl.value = text;
+                render();
+                statusEl.textContent = 'File caricato';
+            }
+        });
+
+        render();
+    </script>
+</body>
+</html>
+
+    </template>
+    <script>
+        const converterFrame = document.getElementById('converter-frame');
+        function showSection() {
+            const open = location.hash === '#convertitore';
+            // Creato solo la prima volta, così il testo resta quando si torna indietro
+            if (open && !converterFrame.srcdoc) {
+                converterFrame.srcdoc = '<!DOCTYPE html>' + document.getElementById('converter-template').innerHTML;
+            }
+            converterFrame.style.display = open ? 'block' : 'none';
+        }
+        window.addEventListener('hashchange', showSection);
+        window.addEventListener('message', e => {
+            if (e.source === converterFrame.contentWindow && e.data === 'torna-al-portale') location.hash = '';
+        });
+        showSection();
+    </script>
+</body>
+</html>
