@@ -14,6 +14,8 @@ Programma ideato per chi ha bisogno di studiare anche quando magari non riesce a
 
 * Lettura dei propri appunti: Permette di visualizzare i propri appunti e studiare da lì aprendoli dal menu sulla sinistra.
 
+* Riproduzione di musica: Permette di Riprodurre della musica da una playlist tramite il player in basso a destra.
+
 <h1>Creatore: </h1><h5>~ Emmanuele Longhitano</h5>
 
 <h1>License:</h1>BSL (Business Source License)Copyright (c) 2027 Emmanuele LonghitanoÈ vietata la copia, la modifica, la distribuzione o l'utilizzo non autorizzato di questo software, in tutto o in parte, senza esplicita autorizzazione scritta del detentore del copyright.
