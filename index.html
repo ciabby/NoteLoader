@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portale Appunti</title>
-     <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font Inter -->
@@ -86,7 +86,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
                     </svg>
                     <span class="truncate">Converti appunti</span>
-                    
                 </a>
             </div>
 
@@ -111,11 +110,11 @@
         <!-- Backdrop mobile per sidebar -->
         <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"></div>
 
-        <!-- 2. SIDEBAR LATERALE (Elenco Pagine Caricate) -->
+        <!-- 2. SIDEBAR LATERALE (Elenco Pagine Caricate divise per Materia) -->
         <aside id="sidebar"
                class="fixed lg:static inset-y-0 left-0 top-16 lg:top-0 z-30 w-80 max-w-[85vw] bg-white border-r border-gray-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
             
-            <!-- Header Sidebar: Contatore + Ricerca -->
+            <!-- Header Sidebar: Contatore + Ricerca + Filtro Materia -->
             <div class="p-4 border-b border-gray-200 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500">Le Tue Pagine</h2>
@@ -129,13 +128,21 @@
                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
                     </svg>
-                    <input type="text" id="search-input" placeholder="Filtra per titolo o nome file..."
+                    <input type="text" id="search-input" placeholder="Filtra per titolo, materia o file..."
                            class="w-full pl-9 pr-3 py-2 text-sm bg-[#F3F4F6] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white transition-colors">
+                </div>
+
+                <!-- Filtro per Materia -->
+                <div>
+                    <select id="subject-filter"
+                            class="w-full px-3 py-2 text-sm bg-[#F3F4F6] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white transition-colors text-[#1F2937] font-medium">
+                        <option value="ALL">Tutte le materie</option>
+                    </select>
                 </div>
             </div>
 
-            <!-- Lista Pagine -->
-            <div id="pages-list" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scroll">
+            <!-- Lista Pagine Raggruppate per Materia -->
+            <div id="pages-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scroll">
                 <!-- Popolato dinamicamente da JS -->
             </div>
 
@@ -167,7 +174,7 @@
                     <p class="text-gray-600 mb-6 leading-relaxed">
                         Trascina qui una o più pagine di appunti in formato <strong>.html</strong> (generate con
                         <a href="#convertitore" class="text-[#C62828] font-semibold underline hover:text-[#B71C1C]">il convertitore</a>),
-                        oppure file <strong>.txt</strong> / <strong>.md</strong> per visualizzarli e conservarli nel browser.
+                        oppure file <strong>.txt</strong> / <strong>.md</strong> per visualizzarli e dividerli per materia.
                     </p>
 
                     <!-- Box Drag & Drop -->
@@ -193,12 +200,23 @@
                     <div class="min-w-0 flex items-center gap-2.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-[#2E7D32] shrink-0"></span>
                         <div class="min-w-0">
-                            <h3 id="active-title" class="text-sm sm:text-base font-bold text-[#1F2937] truncate">Titolo Pagina</h3>
-                            <p id="active-filename" class="text-xs text-gray-500 truncate">nomefile.html</p>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="active-subject" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-50 text-[#C62828] border border-red-200 shrink-0">Generale</span>
+                                <h3 id="active-title" class="text-sm sm:text-base font-bold text-[#1F2937] truncate">Titolo Pagina</h3>
+                            </div>
+                            <p id="active-filename" class="text-xs text-gray-500 truncate mt-0.5">nomefile.html</p>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        <button id="edit-active-btn" type="button" title="Modifica titolo e materia"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-semibold text-[#1F2937] transition-colors">
+                            <svg class="w-4 h-4 text-[#1565C0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                            <span class="hidden md:inline">Modifica</span>
+                        </button>
+
                         <button id="prev-btn" type="button" title="Pagina Precedente"
                                 class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -254,6 +272,40 @@
         </main>
     </div>
 
+    <!-- MODALE MODIFICA TITOLO E MATERIA -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <form id="edit-form" class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-200 space-y-4">
+            <h3 class="text-lg font-bold text-[#1F2937]">Modifica Appunto</h3>
+
+            <div>
+                <label for="edit-title-input" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Titolo</label>
+                <input type="text" id="edit-title-input" required
+                       placeholder="Es. Puntatori in C"
+                       class="w-full px-3 py-2 text-sm bg-[#F3F4F6] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white">
+            </div>
+
+            <div>
+                <label for="edit-subject-input" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Materia</label>
+                <input type="text" id="edit-subject-input" list="subjects-datalist"
+                       placeholder="Es. Programmazione 1, Architettura..."
+                       class="w-full px-3 py-2 text-sm bg-[#F3F4F6] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white">
+                <datalist id="subjects-datalist"></datalist>
+                <p class="text-[11px] text-gray-500 mt-1">Scegli una materia esistente o scrivine una nuova.</p>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="edit-cancel" type="button"
+                        class="px-4 py-2 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    Annulla
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 rounded-lg bg-[#1565C0] hover:bg-[#0D47A1] text-sm font-semibold text-white">
+                    Salva modifiche
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- MODALE DI CONFERMA PERSONALIZZATA (sostituisce confirm) -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-gray-200">
@@ -277,9 +329,13 @@
 
     <script>
         const STORAGE_KEY = 'portale_appunti_pages_v1';
+        const DEFAULT_SUBJECT = 'Generale';
         let pages = [];
         let activePageId = null;
         let searchQuery = '';
+        let selectedSubject = 'ALL';
+        let collapsedSubjects = new Set();
+        let editingPageId = null;
         let confirmCallback = null;
 
         // Elementi DOM
@@ -287,13 +343,16 @@
         const pagesList = document.getElementById('pages-list');
         const pageCount = document.getElementById('page-count');
         const searchInput = document.getElementById('search-input');
+        const subjectFilter = document.getElementById('subject-filter');
         const clearAllBtn = document.getElementById('clear-all-btn');
         const storageStatus = document.getElementById('storage-status');
         const welcomeView = document.getElementById('welcome-view');
         const viewerView = document.getElementById('viewer-view');
         const noteIframe = document.getElementById('note-iframe');
         const activeTitle = document.getElementById('active-title');
+        const activeSubject = document.getElementById('active-subject');
         const activeFilename = document.getElementById('active-filename');
+        const editActiveBtn = document.getElementById('edit-active-btn');
         const prevBtn = document.getElementById('prev-btn');
         const nextBtn = document.getElementById('next-btn');
         const openTabBtn = document.getElementById('open-tab-btn');
@@ -303,12 +362,30 @@
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const dropZone = document.getElementById('drop-zone');
         const dragOverlay = document.getElementById('drag-overlay');
+        const editModal = document.getElementById('edit-modal');
+        const editForm = document.getElementById('edit-form');
+        const editTitleInput = document.getElementById('edit-title-input');
+        const editSubjectInput = document.getElementById('edit-subject-input');
+        const subjectsDatalist = document.getElementById('subjects-datalist');
+        const editCancel = document.getElementById('edit-cancel');
         const confirmModal = document.getElementById('confirm-modal');
         const confirmTitle = document.getElementById('confirm-title');
         const confirmMessage = document.getElementById('confirm-message');
         const confirmCancel = document.getElementById('confirm-cancel');
         const confirmOk = document.getElementById('confirm-ok');
         const toastEl = document.getElementById('toast');
+
+        // Normalizza nome materia
+        function normalizeSubject(subj) {
+            const clean = String(subj || '').trim();
+            return clean || DEFAULT_SUBJECT;
+        }
+
+        // Restituisce elenco ordinato di tutte le materie presenti
+        function getAllSubjects() {
+            const set = new Set(pages.map(p => normalizeSubject(p.subject)));
+            return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
+        }
 
         // Toast di notifica
         let toastTimer;
@@ -339,6 +416,60 @@
             confirmModal.classList.add('hidden');
             if (typeof confirmCallback === 'function') confirmCallback();
             confirmCallback = null;
+        });
+
+        // Modale modifica titolo e materia
+        function openEditModal(id) {
+            const target = pages.find(p => p.id === id);
+            if (!target) return;
+            editingPageId = id;
+            editTitleInput.value = target.title;
+            editSubjectInput.value = normalizeSubject(target.subject);
+
+            // Popola suggerimenti materie
+            subjectsDatalist.innerHTML = '';
+            getAllSubjects().forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                subjectsDatalist.appendChild(opt);
+            });
+
+            editModal.classList.remove('hidden');
+            editTitleInput.focus();
+            editTitleInput.select();
+        }
+
+        editCancel.addEventListener('click', () => {
+            editModal.classList.add('hidden');
+            editingPageId = null;
+        });
+
+        editModal.addEventListener('click', (e) => {
+            if (e.target === editModal) {
+                editModal.classList.add('hidden');
+                editingPageId = null;
+            }
+        });
+
+        editForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!editingPageId) return;
+            const target = pages.find(p => p.id === editingPageId);
+            if (!target) return;
+
+            const newTitle = editTitleInput.value.trim();
+            const newSubject = normalizeSubject(editSubjectInput.value);
+            if (!newTitle) return;
+
+            target.title = newTitle;
+            target.subject = newSubject;
+            collapsedSubjects.delete(newSubject);
+
+            editModal.classList.add('hidden');
+            editingPageId = null;
+            saveToStorage();
+            render();
+            showToast('Appunto aggiornato!', 'success');
         });
 
         // Gestione Sidebar Mobile
@@ -374,8 +505,9 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
-                        // Scarta l'esempio salvato in precedenza nel browser
-                        pages = parsed.filter(p => !String(p.id).startsWith('demo_'));
+                        pages = parsed
+                            .filter(p => !String(p.id).startsWith('demo_'))
+                            .map(p => ({ ...p, subject: normalizeSubject(p.subject) }));
                         if (pages.length !== parsed.length) saveToStorage();
                         if (pages.length > 0) activePageId = pages[0].id;
                     }
@@ -408,7 +540,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<title>${title}</title>
+<title>${escapeHtml(title)}</title>
 <style>
   body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #FFFFFF; color: #1F2937; padding: 32px; line-height: 1.65; max-width: 900px; margin: 0 auto; }
   h1 { color: #C62828; border-bottom: 2px solid #E5E7EB; padding-bottom: 10px; }
@@ -416,7 +548,7 @@
 </style>
 </head>
 <body>
-  <h1>${title}</h1>
+  <h1>${escapeHtml(title)}</h1>
   <pre>${escaped}</pre>
 </body>
 </html>`;
@@ -427,7 +559,9 @@
             const files = Array.from(fileList);
             if (!files.length) return;
 
+            const targetSubject = selectedSubject !== 'ALL' ? selectedSubject : DEFAULT_SUBJECT;
             let addedCount = 0;
+
             for (const file of files) {
                 const lower = file.name.toLowerCase();
                 if (!/\.(html|htm|txt|md)$/.test(lower)) {
@@ -448,11 +582,13 @@
                         id: 'page_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
                         filename: file.name,
                         title: title,
+                        subject: targetSubject,
                         content: content,
                         addedAt: new Date().toLocaleDateString('it-IT')
                     };
                     pages.push(newPage);
                     activePageId = newPage.id;
+                    collapsedSubjects.delete(targetSubject);
                     addedCount++;
                 } catch (err) {
                     showToast(`Errore nella lettura di ${file.name}`, 'error');
@@ -463,7 +599,9 @@
                 saveToStorage();
                 render();
                 showToast(
-                    addedCount === 1 ? '1 pagina caricata con successo!' : `${addedCount} pagine caricate con successo!`,
+                    addedCount === 1
+                        ? `1 pagina caricata in "${targetSubject}"!`
+                        : `${addedCount} pagine caricate in "${targetSubject}"!`,
                     'success'
                 );
             }
@@ -499,6 +637,7 @@
                 () => {
                     pages = [];
                     activePageId = null;
+                    selectedSubject = 'ALL';
                     saveToStorage();
                     render();
                     showToast('Tutte le pagine sono state rimosse.');
@@ -506,54 +645,140 @@
             );
         });
 
+        // Restituisce le pagine filtrate e ordinate per materia
+        function getVisiblePages() {
+            const q = searchQuery.trim().toLowerCase();
+            return pages
+                .filter(p => {
+                    const subj = normalizeSubject(p.subject);
+                    if (selectedSubject !== 'ALL' && subj !== selectedSubject) return false;
+                    if (!q) return true;
+                    return (
+                        p.title.toLowerCase().includes(q) ||
+                        p.filename.toLowerCase().includes(q) ||
+                        subj.toLowerCase().includes(q)
+                    );
+                })
+                .sort((a, b) => normalizeSubject(a.subject).localeCompare(normalizeSubject(b.subject), 'it'));
+        }
+
+        // Aggiorna le opzioni del filtro per materia
+        function renderSubjectFilter() {
+            const subjects = getAllSubjects();
+            if (selectedSubject !== 'ALL' && !subjects.includes(selectedSubject)) {
+                selectedSubject = 'ALL';
+            }
+
+            const prevValue = selectedSubject;
+            subjectFilter.innerHTML = `<option value="ALL">Tutte le materie (${subjects.length})</option>`;
+            subjects.forEach(s => {
+                const count = pages.filter(p => normalizeSubject(p.subject) === s).length;
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = `${s} (${count})`;
+                subjectFilter.appendChild(opt);
+            });
+            subjectFilter.value = prevValue;
+        }
+
         // Rendering dell'interfaccia
         function render() {
             const total = pages.length;
             pageCount.textContent = total === 1 ? '1 pagina' : `${total} pagine`;
             clearAllBtn.disabled = total === 0;
 
-            // Filtro ricerca
-            const q = searchQuery.trim().toLowerCase();
-            const filtered = pages.filter(p =>
-                p.title.toLowerCase().includes(q) || p.filename.toLowerCase().includes(q)
-            );
+            renderSubjectFilter();
+
+            const filtered = getVisiblePages();
+
+            // Raggruppa per materia
+            const groups = new Map();
+            filtered.forEach(p => {
+                const subj = normalizeSubject(p.subject);
+                if (!groups.has(subj)) groups.set(subj, []);
+                groups.get(subj).push(p);
+            });
 
             // Render lista sidebar
             pagesList.innerHTML = '';
             if (filtered.length === 0) {
                 pagesList.innerHTML = `
                     <div class="text-center py-8 px-4 text-sm text-gray-500">
-                        ${total === 0 ? 'Nessuna pagina caricata.' : 'Nessun risultato per la ricerca.'}
+                        ${total === 0 ? 'Nessuna pagina caricata.' : 'Nessun risultato per i filtri selezionati.'}
                     </div>`;
             } else {
-                filtered.forEach(page => {
-                    const isActive = page.id === activePageId;
-                    const item = document.createElement('div');
-                    item.className = `group flex items-start justify-between gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
-                        isActive
-                            ? 'bg-blue-50 border-[#1565C0] shadow-sm'
-                            : 'bg-white border-gray-200 hover:bg-gray-50'
-                    }`;
-                    item.innerHTML = `
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-semibold truncate ${isActive ? 'text-[#1565C0]' : 'text-[#1F2937]'}">${escapeHtml(page.title)}</p>
-                            <p class="text-xs text-gray-500 truncate mt-0.5">${escapeHtml(page.filename)}</p>
-                        </div>
-                        <button type="button" title="Elimina pagina"
-                                class="delete-btn p-1.5 rounded-lg text-gray-400 hover:text-[#C62828] hover:bg-red-50 transition-colors shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                groups.forEach((groupPages, subjectName) => {
+                    const isCollapsed = collapsedSubjects.has(subjectName);
+                    const section = document.createElement('div');
+                    section.className = 'space-y-1.5';
+
+                    // Header della materia (cliccabile per espandere/comprimere)
+                    const headerBtn = document.createElement('button');
+                    headerBtn.type = 'button';
+                    headerBtn.className = 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200/80 transition-colors text-left';
+                    headerBtn.innerHTML = `
+                        <span class="flex items-center gap-2 min-w-0">
+                            <svg class="w-3.5 h-3.5 text-gray-500 shrink-0 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                             </svg>
-                        </button>
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#C62828] truncate">${escapeHtml(subjectName)}</span>
+                        </span>
+                        <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white text-gray-600 border border-gray-200 shrink-0">${groupPages.length}</span>
                     `;
-                    item.addEventListener('click', (e) => {
-                        if (e.target.closest('.delete-btn')) return;
-                        activePageId = page.id;
+                    headerBtn.addEventListener('click', () => {
+                        if (collapsedSubjects.has(subjectName)) collapsedSubjects.delete(subjectName);
+                        else collapsedSubjects.add(subjectName);
                         render();
-                        toggleMobileSidebar(false);
                     });
-                    item.querySelector('.delete-btn').addEventListener('click', () => deletePage(page.id));
-                    pagesList.appendChild(item);
+                    section.appendChild(headerBtn);
+
+                    // Lista pagine della materia
+                    if (!isCollapsed) {
+                        const listWrap = document.createElement('div');
+                        listWrap.className = 'space-y-1.5 pl-1';
+
+                        groupPages.forEach(page => {
+                            const isActive = page.id === activePageId;
+                            const item = document.createElement('div');
+                            item.className = `group flex items-start justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                                isActive
+                                    ? 'bg-blue-50 border-[#1565C0] shadow-sm'
+                                    : 'bg-white border-gray-200 hover:bg-gray-50'
+                            }`;
+                            item.innerHTML = `
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold truncate ${isActive ? 'text-[#1565C0]' : 'text-[#1F2937]'}">${escapeHtml(page.title)}</p>
+                                    <p class="text-xs text-gray-500 truncate mt-0.5">${escapeHtml(page.filename)}</p>
+                                </div>
+                                <div class="flex items-center gap-0.5 shrink-0">
+                                    <button type="button" title="Modifica titolo e materia"
+                                            class="edit-btn p-1.5 rounded-lg text-gray-400 hover:text-[#1565C0] hover:bg-blue-100/70 transition-colors">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                        </svg>
+                                    </button>
+                                    <button type="button" title="Elimina pagina"
+                                            class="delete-btn p-1.5 rounded-lg text-gray-400 hover:text-[#C62828] hover:bg-red-50 transition-colors">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            `;
+                            item.addEventListener('click', (e) => {
+                                if (e.target.closest('.delete-btn') || e.target.closest('.edit-btn')) return;
+                                activePageId = page.id;
+                                render();
+                                toggleMobileSidebar(false);
+                            });
+                            item.querySelector('.edit-btn').addEventListener('click', () => openEditModal(page.id));
+                            item.querySelector('.delete-btn').addEventListener('click', () => deletePage(page.id));
+                            listWrap.appendChild(item);
+                        });
+                        section.appendChild(listWrap);
+                    }
+
+                    pagesList.appendChild(section);
                 });
             }
 
@@ -567,12 +792,13 @@
                 welcomeView.classList.add('hidden');
                 viewerView.classList.remove('hidden');
                 activeTitle.textContent = activePage.title;
+                activeSubject.textContent = normalizeSubject(activePage.subject);
                 activeFilename.textContent = activePage.filename;
                 noteIframe.srcdoc = activePage.content;
 
-                const idx = pages.findIndex(p => p.id === activePage.id);
+                const idx = filtered.findIndex(p => p.id === activePage.id);
                 prevBtn.disabled = idx <= 0;
-                nextBtn.disabled = idx >= pages.length - 1;
+                nextBtn.disabled = idx < 0 || idx >= filtered.length - 1;
             }
         }
 
@@ -590,19 +816,28 @@
             searchQuery = e.target.value;
             render();
         });
+        subjectFilter.addEventListener('change', (e) => {
+            selectedSubject = e.target.value;
+            render();
+        });
+        editActiveBtn.addEventListener('click', () => {
+            if (activePageId) openEditModal(activePageId);
+        });
 
         prevBtn.addEventListener('click', () => {
-            const idx = pages.findIndex(p => p.id === activePageId);
+            const visible = getVisiblePages();
+            const idx = visible.findIndex(p => p.id === activePageId);
             if (idx > 0) {
-                activePageId = pages[idx - 1].id;
+                activePageId = visible[idx - 1].id;
                 render();
             }
         });
 
         nextBtn.addEventListener('click', () => {
-            const idx = pages.findIndex(p => p.id === activePageId);
-            if (idx >= 0 && idx < pages.length - 1) {
-                activePageId = pages[idx + 1].id;
+            const visible = getVisiblePages();
+            const idx = visible.findIndex(p => p.id === activePageId);
+            if (idx >= 0 && idx < visible.length - 1) {
+                activePageId = visible[idx + 1].id;
                 render();
             }
         });
@@ -653,6 +888,7 @@
         loadFromStorage();
         render();
     </script>
+
     <!-- ===== CONVERTITORE (integrato) ===== -->
     <iframe id="converter-frame" title="Convertitore di appunti" style="display:none;position:fixed;inset:0;width:100%;height:100%;border:0;background:#F3F4F6;z-index:100"></iframe>
     <template id="converter-template">
