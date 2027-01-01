@@ -50,9 +50,12 @@
             background: #94A3B8;
         }
         /* Evidenziazione Drag & Drop */
-        .drag-active {
-            border-color: #1565C0 !important;
-            background-color: #EFF6FF !important;
+        .drag-target-active {
+            outline: 2px dashed #1565C0 !important;
+            background-color: #DBEAFE !important;
+        }
+        .dragging-item {
+            opacity: 0.45;
         }
     </style>
 </head>
@@ -110,12 +113,12 @@
         <!-- Backdrop mobile per sidebar -->
         <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"></div>
 
-        <!-- 2. SIDEBAR LATERALE (Elenco Pagine Caricate divise per Materia) -->
+        <!-- 2. SIDEBAR LATERALE (Elenco Pagine divise per Materia e Sottoclasse) -->
         <aside id="sidebar"
                class="fixed lg:static inset-y-0 left-0 top-16 lg:top-0 z-30 w-80 max-w-[85vw] bg-white border-r border-gray-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
             
             <!-- Header Sidebar: Contatore + Ricerca + Filtro Materia -->
-            <div class="p-4 border-b border-gray-200 space-y-3">
+            <div class="p-4 border-b border-gray-200 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500">Le Tue Pagine</h2>
                     <span id="page-count" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-50 text-[#1565C0] border border-blue-200">
@@ -128,7 +131,7 @@
                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
                     </svg>
-                    <input type="text" id="search-input" placeholder="Filtra per titolo, materia o file..."
+                    <input type="text" id="search-input" placeholder="Filtra titolo, materia, sottoclasse..."
                            class="w-full pl-9 pr-3 py-2 text-sm bg-[#F3F4F6] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white transition-colors">
                 </div>
 
@@ -139,9 +142,12 @@
                         <option value="ALL">Tutte le materie</option>
                     </select>
                 </div>
+                <p class="text-[11px] text-gray-400 leading-tight">
+                    Trascina un appunto su una materia o sottoclasse per spostarlo.
+                </p>
             </div>
 
-            <!-- Lista Pagine Raggruppate per Materia -->
+            <!-- Lista Pagine Raggruppate per Materia e Sottoclasse -->
             <div id="pages-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scroll">
                 <!-- Popolato dinamicamente da JS -->
             </div>
@@ -162,7 +168,7 @@
         <!-- 3. AREA PRINCIPALE (Welcome State o Visualizzatore iframe) -->
         <main id="drop-zone" class="flex-1 flex flex-col overflow-hidden bg-[#F3F4F6] relative">
 
-            <!-- Schermata di Benvenuto (visibile se non ci sono pagine o nessuna selezionata) -->
+            <!-- Schermata di Benvenuto -->
             <div id="welcome-view" class="flex-1 overflow-y-auto p-6 sm:p-10 flex items-center justify-center">
                 <div class="max-w-2xl w-full bg-white rounded-2xl border border-gray-200 shadow-sm p-8 sm:p-10 text-center">
                     <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-red-50 text-[#C62828] flex items-center justify-center">
@@ -174,7 +180,7 @@
                     <p class="text-gray-600 mb-6 leading-relaxed">
                         Trascina qui una o più pagine di appunti in formato <strong>.html</strong> (generate con
                         <a href="#convertitore" class="text-[#C62828] font-semibold underline hover:text-[#B71C1C]">il convertitore</a>),
-                        oppure file <strong>.txt</strong> / <strong>.md</strong> per visualizzarli e dividerli per materia.
+                        oppure file <strong>.txt</strong> / <strong>.md</strong> per organizzarli in <strong>materie e sottoclassi</strong> e modificarli direttamente.
                     </p>
 
                     <!-- Box Drag & Drop -->
@@ -200,8 +206,9 @@
                     <div class="min-w-0 flex items-center gap-2.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-[#2E7D32] shrink-0"></span>
                         <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
+                            <div class="flex items-center gap-1.5 flex-wrap">
                                 <span id="active-subject" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-50 text-[#C62828] border border-red-200 shrink-0">Generale</span>
+                                <span id="active-subclass" class="hidden px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 text-[#1565C0] border border-blue-200 shrink-0"></span>
                                 <h3 id="active-title" class="text-sm sm:text-base font-bold text-[#1F2937] truncate">Titolo Pagina</h3>
                             </div>
                             <p id="active-filename" class="text-xs text-gray-500 truncate mt-0.5">nomefile.html</p>
@@ -209,28 +216,56 @@
                     </div>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <button id="edit-active-btn" type="button" title="Modifica titolo e materia"
+                        <!-- Modifica Titolo / Materia / Sottoclasse -->
+                        <button id="edit-active-btn" type="button" title="Modifica titolo, materia e sottoclasse"
                                 class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-semibold text-[#1F2937] transition-colors">
                             <svg class="w-4 h-4 text-[#1565C0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                             </svg>
-                            <span class="hidden md:inline">Modifica</span>
+                            <span class="hidden md:inline">Info</span>
                         </button>
 
+                        <!-- Modifica testo interno -->
+                        <button id="edit-content-btn" type="button" title="Modifica il testo dell'appunto"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-green-200 bg-green-50 hover:bg-green-100 text-xs sm:text-sm font-semibold text-[#2E7D32] transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 013.536 3.536L12.5 14.5H9V11z"/>
+                            </svg>
+                            <span class="hidden sm:inline">Modifica testo</span>
+                        </button>
+
+                        <!-- Barra visibile solo mentre modifichi il testo -->
+                        <div id="content-edit-bar" class="hidden flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg">
+                            <button type="button" data-cmd="bold" class="fmt-btn px-2 py-0.5 text-xs font-bold rounded bg-white border border-gray-300 hover:bg-gray-100" title="Grassetto">B</button>
+                            <button type="button" data-cmd="italic" class="fmt-btn px-2 py-0.5 text-xs italic font-semibold rounded bg-white border border-gray-300 hover:bg-gray-100" title="Corsivo">I</button>
+                            <button type="button" data-color="#C62828" class="fmt-color-btn w-5 h-5 rounded-full bg-[#C62828] border border-white shadow-sm" title="Rosso"></button>
+                            <button type="button" data-color="#1565C0" class="fmt-color-btn w-5 h-5 rounded-full bg-[#1565C0] border border-white shadow-sm" title="Blu"></button>
+                            <button type="button" data-color="#2E7D32" class="fmt-color-btn w-5 h-5 rounded-full bg-[#2E7D32] border border-white shadow-sm" title="Verde"></button>
+                            <button type="button" data-color="#1F2937" class="fmt-color-btn w-5 h-5 rounded-full bg-[#1F2937] border border-white shadow-sm" title="Scuro"></button>
+                            <button id="save-content-btn" type="button" class="ml-1 px-2.5 py-1 rounded bg-[#2E7D32] hover:bg-[#1B5E20] text-white text-xs font-semibold">Salva</button>
+                            <button id="cancel-content-btn" type="button" class="px-2.5 py-1 rounded bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold">Annulla</button>
+                        </div>
+
                         <button id="prev-btn" type="button" title="Pagina Precedente"
-                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                             </svg>
-                            <span class="hidden sm:inline">Precedente</span>
                         </button>
 
                         <button id="next-btn" type="button" title="Pagina Successiva"
-                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
-                            <span class="hidden sm:inline">Successiva</span>
+                                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-medium text-[#1F2937] disabled:opacity-40 disabled:pointer-events-none transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                             </svg>
+                        </button>
+
+                        <button id="download-btn" type="button" title="Scarica HTML aggiornato"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-semibold text-[#1F2937] transition-colors">
+                            <svg class="w-4 h-4 text-[#1565C0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                            </svg>
+                            <span class="hidden xl:inline">Scarica</span>
                         </button>
 
                         <button id="open-tab-btn" type="button" title="Apri in nuova scheda"
@@ -238,7 +273,7 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                             </svg>
-                            <span class="hidden md:inline">Apri in nuova scheda</span>
+                            <span class="hidden xl:inline">Nuova scheda</span>
                         </button>
 
                         <button id="print-btn" type="button" title="Stampa"
@@ -261,7 +296,7 @@
                 </div>
             </div>
 
-            <!-- Overlay Drag & Drop globale -->
+            <!-- Overlay Drag & Drop globale (per caricare file dal PC) -->
             <div id="drag-overlay" class="hidden absolute inset-4 z-50 border-4 border-dashed border-[#1565C0] bg-blue-50/90 rounded-2xl flex flex-col items-center justify-center pointer-events-none">
                 <svg class="w-14 h-14 text-[#1565C0] mb-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
@@ -272,10 +307,10 @@
         </main>
     </div>
 
-    <!-- MODALE MODIFICA TITOLO E MATERIA -->
+    <!-- MODALE MODIFICA TITOLO, MATERIA E SOTTOCLASSE -->
     <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
         <form id="edit-form" class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-200 space-y-4">
-            <h3 class="text-lg font-bold text-[#1F2937]">Modifica Appunto</h3>
+            <h3 class="text-lg font-bold text-[#1F2937]">Modifica Info Appunto</h3>
 
             <div>
                 <label for="edit-title-input" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Titolo</label>
@@ -290,7 +325,15 @@
                        placeholder="Es. Programmazione 1, Architettura..."
                        class="w-full px-3 py-2 text-sm bg-[#F3F4F6] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white">
                 <datalist id="subjects-datalist"></datalist>
-                <p class="text-[11px] text-gray-500 mt-1">Scegli una materia esistente o scrivine una nuova.</p>
+            </div>
+
+            <div>
+                <label for="edit-subclass-input" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Sottoclasse (opzionale)</label>
+                <input type="text" id="edit-subclass-input" list="subclasses-datalist"
+                       placeholder="Es. Lezioni, Esercizi, Teoria..."
+                       class="w-full px-3 py-2 text-sm bg-[#F3F4F6] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1565C0] focus:bg-white">
+                <datalist id="subclasses-datalist"></datalist>
+                <p class="text-[11px] text-gray-500 mt-1">Lascia vuoto per tenere l'appunto direttamente nella materia.</p>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
@@ -306,7 +349,7 @@
         </form>
     </div>
 
-    <!-- MODALE DI CONFERMA PERSONALIZZATA (sostituisce confirm) -->
+    <!-- MODALE DI CONFERMA PERSONALIZZATA -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-gray-200">
             <h3 id="confirm-title" class="text-lg font-bold text-[#1F2937] mb-2">Conferma</h3>
@@ -335,7 +378,10 @@
         let searchQuery = '';
         let selectedSubject = 'ALL';
         let collapsedSubjects = new Set();
+        let collapsedSubclasses = new Set(); // chiave: "Materia||Sottoclasse"
+        let draggedPageId = null;
         let editingPageId = null;
+        let isEditingContent = false;
         let confirmCallback = null;
 
         // Elementi DOM
@@ -351,10 +397,16 @@
         const noteIframe = document.getElementById('note-iframe');
         const activeTitle = document.getElementById('active-title');
         const activeSubject = document.getElementById('active-subject');
+        const activeSubclass = document.getElementById('active-subclass');
         const activeFilename = document.getElementById('active-filename');
         const editActiveBtn = document.getElementById('edit-active-btn');
+        const editContentBtn = document.getElementById('edit-content-btn');
+        const contentEditBar = document.getElementById('content-edit-bar');
+        const saveContentBtn = document.getElementById('save-content-btn');
+        const cancelContentBtn = document.getElementById('cancel-content-btn');
         const prevBtn = document.getElementById('prev-btn');
         const nextBtn = document.getElementById('next-btn');
+        const downloadBtn = document.getElementById('download-btn');
         const openTabBtn = document.getElementById('open-tab-btn');
         const printBtn = document.getElementById('print-btn');
         const sidebar = document.getElementById('sidebar');
@@ -366,7 +418,9 @@
         const editForm = document.getElementById('edit-form');
         const editTitleInput = document.getElementById('edit-title-input');
         const editSubjectInput = document.getElementById('edit-subject-input');
+        const editSubclassInput = document.getElementById('edit-subclass-input');
         const subjectsDatalist = document.getElementById('subjects-datalist');
+        const subclassesDatalist = document.getElementById('subclasses-datalist');
         const editCancel = document.getElementById('edit-cancel');
         const confirmModal = document.getElementById('confirm-modal');
         const confirmTitle = document.getElementById('confirm-title');
@@ -375,15 +429,30 @@
         const confirmOk = document.getElementById('confirm-ok');
         const toastEl = document.getElementById('toast');
 
-        // Normalizza nome materia
+        // Normalizzazione nomi
         function normalizeSubject(subj) {
             const clean = String(subj || '').trim();
             return clean || DEFAULT_SUBJECT;
         }
+        function normalizeSubclass(sub) {
+            return String(sub || '').trim();
+        }
+        function subclassKey(subject, subclass) {
+            return `${subject}||${subclass}`;
+        }
 
-        // Restituisce elenco ordinato di tutte le materie presenti
         function getAllSubjects() {
             const set = new Set(pages.map(p => normalizeSubject(p.subject)));
+            return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
+        }
+        function getAllSubclassesFor(subject) {
+            const subj = normalizeSubject(subject);
+            const set = new Set(
+                pages
+                    .filter(p => normalizeSubject(p.subject) === subj)
+                    .map(p => normalizeSubclass(p.subclass))
+                    .filter(Boolean)
+            );
             return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
         }
 
@@ -418,21 +487,34 @@
             confirmCallback = null;
         });
 
-        // Modale modifica titolo e materia
+        // Modale modifica info (titolo, materia, sottoclasse)
+        function refreshSubclassesDatalist(subj) {
+            subclassesDatalist.innerHTML = '';
+            getAllSubclassesFor(subj).forEach(sc => {
+                const opt = document.createElement('option');
+                opt.value = sc;
+                subclassesDatalist.appendChild(opt);
+            });
+        }
+        editSubjectInput.addEventListener('input', () => {
+            refreshSubclassesDatalist(editSubjectInput.value);
+        });
+
         function openEditModal(id) {
             const target = pages.find(p => p.id === id);
             if (!target) return;
             editingPageId = id;
             editTitleInput.value = target.title;
             editSubjectInput.value = normalizeSubject(target.subject);
+            editSubclassInput.value = normalizeSubclass(target.subclass);
 
-            // Popola suggerimenti materie
             subjectsDatalist.innerHTML = '';
             getAllSubjects().forEach(s => {
                 const opt = document.createElement('option');
                 opt.value = s;
                 subjectsDatalist.appendChild(opt);
             });
+            refreshSubclassesDatalist(editSubjectInput.value);
 
             editModal.classList.remove('hidden');
             editTitleInput.focus();
@@ -443,14 +525,12 @@
             editModal.classList.add('hidden');
             editingPageId = null;
         });
-
         editModal.addEventListener('click', (e) => {
             if (e.target === editModal) {
                 editModal.classList.add('hidden');
                 editingPageId = null;
             }
         });
-
         editForm.addEventListener('submit', (e) => {
             e.preventDefault();
             if (!editingPageId) return;
@@ -459,17 +539,82 @@
 
             const newTitle = editTitleInput.value.trim();
             const newSubject = normalizeSubject(editSubjectInput.value);
+            const newSubclass = normalizeSubclass(editSubclassInput.value);
             if (!newTitle) return;
 
             target.title = newTitle;
             target.subject = newSubject;
+            target.subclass = newSubclass;
             collapsedSubjects.delete(newSubject);
+            if (newSubclass) collapsedSubclasses.delete(subclassKey(newSubject, newSubclass));
 
             editModal.classList.add('hidden');
             editingPageId = null;
             saveToStorage();
             render();
             showToast('Appunto aggiornato!', 'success');
+        });
+
+        // Modifica testo interno dell'iframe
+        function setContentEditMode(enable) {
+            isEditingContent = enable;
+            const doc = noteIframe.contentDocument;
+            if (!doc || !doc.body) return;
+
+            doc.body.contentEditable = enable ? 'true' : 'false';
+            doc.body.style.outline = enable ? '3px dashed #2E7D32' : 'none';
+            doc.body.style.outlineOffset = '-6px';
+
+            editContentBtn.classList.toggle('hidden', enable);
+            contentEditBar.classList.toggle('hidden', !enable);
+
+            if (enable) doc.body.focus();
+        }
+
+        editContentBtn.addEventListener('click', () => {
+            if (!activePageId) return;
+            setContentEditMode(true);
+        });
+
+        saveContentBtn.addEventListener('click', () => {
+            const activePage = pages.find(p => p.id === activePageId);
+            const doc = noteIframe.contentDocument;
+            if (!activePage || !doc) return;
+
+            setContentEditMode(false);
+            doc.body.removeAttribute('contenteditable');
+            doc.body.style.outline = '';
+            doc.body.style.outlineOffset = '';
+
+            activePage.content = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+            saveToStorage();
+            showToast('Modifiche al testo salvate!', 'success');
+        });
+
+        cancelContentBtn.addEventListener('click', () => {
+            const activePage = pages.find(p => p.id === activePageId);
+            setContentEditMode(false);
+            if (activePage) noteIframe.srcdoc = activePage.content;
+            showToast('Modifiche annullate.');
+        });
+
+        document.querySelectorAll('.fmt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const doc = noteIframe.contentDocument;
+                if (doc) {
+                    doc.execCommand(btn.dataset.cmd, false, null);
+                    doc.body.focus();
+                }
+            });
+        });
+        document.querySelectorAll('.fmt-color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const doc = noteIframe.contentDocument;
+                if (doc) {
+                    doc.execCommand('foreColor', false, btn.dataset.color);
+                    doc.body.focus();
+                }
+            });
         });
 
         // Gestione Sidebar Mobile
@@ -507,7 +652,11 @@
                     if (Array.isArray(parsed)) {
                         pages = parsed
                             .filter(p => !String(p.id).startsWith('demo_'))
-                            .map(p => ({ ...p, subject: normalizeSubject(p.subject) }));
+                            .map(p => ({
+                                ...p,
+                                subject: normalizeSubject(p.subject),
+                                subclass: normalizeSubclass(p.subclass)
+                            }));
                         if (pages.length !== parsed.length) saveToStorage();
                         if (pages.length > 0) activePageId = pages[0].id;
                     }
@@ -583,6 +732,7 @@
                         filename: file.name,
                         title: title,
                         subject: targetSubject,
+                        subclass: '',
                         content: content,
                         addedAt: new Date().toLocaleDateString('it-IT')
                     };
@@ -606,6 +756,24 @@
                 );
             }
             fileInput.value = '';
+        }
+
+        // Sposta un appunto in una nuova materia/sottoclasse tramite Drag & Drop
+        function movePageTo(pageId, newSubject, newSubclass) {
+            const target = pages.find(p => p.id === pageId);
+            if (!target) return;
+            const subj = normalizeSubject(newSubject);
+            const sub = normalizeSubclass(newSubclass);
+            if (target.subject === subj && target.subclass === sub) return;
+
+            target.subject = subj;
+            target.subclass = sub;
+            collapsedSubjects.delete(subj);
+            if (sub) collapsedSubclasses.delete(subclassKey(subj, sub));
+
+            saveToStorage();
+            render();
+            showToast(`Spostato in "${sub ? subj + ' / ' + sub : subj}"`, 'success');
         }
 
         // Eliminazione singola pagina
@@ -645,24 +813,30 @@
             );
         });
 
-        // Restituisce le pagine filtrate e ordinate per materia
+        // Pagine filtrate e ordinate per Materia -> Sottoclasse
         function getVisiblePages() {
             const q = searchQuery.trim().toLowerCase();
             return pages
                 .filter(p => {
                     const subj = normalizeSubject(p.subject);
+                    const sub = normalizeSubclass(p.subclass);
                     if (selectedSubject !== 'ALL' && subj !== selectedSubject) return false;
                     if (!q) return true;
                     return (
                         p.title.toLowerCase().includes(q) ||
                         p.filename.toLowerCase().includes(q) ||
-                        subj.toLowerCase().includes(q)
+                        subj.toLowerCase().includes(q) ||
+                        sub.toLowerCase().includes(q)
                     );
                 })
-                .sort((a, b) => normalizeSubject(a.subject).localeCompare(normalizeSubject(b.subject), 'it'));
+                .sort((a, b) => {
+                    const sCmp = normalizeSubject(a.subject).localeCompare(normalizeSubject(b.subject), 'it');
+                    if (sCmp !== 0) return sCmp;
+                    return normalizeSubclass(a.subclass).localeCompare(normalizeSubclass(b.subclass), 'it');
+                });
         }
 
-        // Aggiorna le opzioni del filtro per materia
+        // Aggiorna filtro materie
         function renderSubjectFilter() {
             const subjects = getAllSubjects();
             if (selectedSubject !== 'ALL' && !subjects.includes(selectedSubject)) {
@@ -681,6 +855,82 @@
             subjectFilter.value = prevValue;
         }
 
+        // Helper per creare una card appunto draggable
+        function createPageCard(page) {
+            const isActive = page.id === activePageId;
+            const item = document.createElement('div');
+            item.draggable = true;
+            item.className = `group flex items-start justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                isActive
+                    ? 'bg-blue-50 border-[#1565C0] shadow-sm'
+                    : 'bg-white border-gray-200 hover:bg-gray-50'
+            }`;
+            item.innerHTML = `
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold truncate ${isActive ? 'text-[#1565C0]' : 'text-[#1F2937]'}">${escapeHtml(page.title)}</p>
+                    <p class="text-xs text-gray-500 truncate mt-0.5">${escapeHtml(page.filename)}</p>
+                </div>
+                <div class="flex items-center gap-0.5 shrink-0">
+                    <button type="button" title="Modifica titolo, materia e sottoclasse"
+                            class="edit-btn p-1.5 rounded-lg text-gray-400 hover:text-[#1565C0] hover:bg-blue-100/70 transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                    </button>
+                    <button type="button" title="Elimina pagina"
+                            class="delete-btn p-1.5 rounded-lg text-gray-400 hover:text-[#C62828] hover:bg-red-50 transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+
+            item.addEventListener('dragstart', (e) => {
+                draggedPageId = page.id;
+                item.classList.add('dragging-item');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', page.id);
+            });
+            item.addEventListener('dragend', () => {
+                draggedPageId = null;
+                item.classList.remove('dragging-item');
+                document.querySelectorAll('.drag-target-active').forEach(el => el.classList.remove('drag-target-active'));
+            });
+
+            item.addEventListener('click', (e) => {
+                if (e.target.closest('.delete-btn') || e.target.closest('.edit-btn')) return;
+                activePageId = page.id;
+                render();
+                toggleMobileSidebar(false);
+            });
+            item.querySelector('.edit-btn').addEventListener('click', () => openEditModal(page.id));
+            item.querySelector('.delete-btn').addEventListener('click', () => deletePage(page.id));
+            return item;
+        }
+
+        // Helper per rendere un'intestazione drop-target (sposta qui)
+        function attachDropTarget(el, subjectName, subclassName) {
+            el.addEventListener('dragover', (e) => {
+                if (!draggedPageId) return;
+                e.preventDefault();
+                e.stopPropagation();
+                e.dataTransfer.dropEffect = 'move';
+                el.classList.add('drag-target-active');
+            });
+            el.addEventListener('dragleave', (e) => {
+                e.stopPropagation();
+                el.classList.remove('drag-target-active');
+            });
+            el.addEventListener('drop', (e) => {
+                if (!draggedPageId) return;
+                e.preventDefault();
+                e.stopPropagation();
+                el.classList.remove('drag-target-active');
+                movePageTo(draggedPageId, subjectName, subclassName);
+            });
+        }
+
         // Rendering dell'interfaccia
         function render() {
             const total = pages.length;
@@ -691,12 +941,22 @@
 
             const filtered = getVisiblePages();
 
-            // Raggruppa per materia
-            const groups = new Map();
+            // Raggruppa: Materia -> { direct: [], subclasses: Map(nome -> []) }
+            const subjectGroups = new Map();
             filtered.forEach(p => {
                 const subj = normalizeSubject(p.subject);
-                if (!groups.has(subj)) groups.set(subj, []);
-                groups.get(subj).push(p);
+                const sub = normalizeSubclass(p.subclass);
+                if (!subjectGroups.has(subj)) {
+                    subjectGroups.set(subj, { total: 0, direct: [], subclasses: new Map() });
+                }
+                const g = subjectGroups.get(subj);
+                g.total++;
+                if (!sub) {
+                    g.direct.push(p);
+                } else {
+                    if (!g.subclasses.has(sub)) g.subclasses.set(sub, []);
+                    g.subclasses.get(sub).push(p);
+                }
             });
 
             // Render lista sidebar
@@ -707,75 +967,82 @@
                         ${total === 0 ? 'Nessuna pagina caricata.' : 'Nessun risultato per i filtri selezionati.'}
                     </div>`;
             } else {
-                groups.forEach((groupPages, subjectName) => {
-                    const isCollapsed = collapsedSubjects.has(subjectName);
+                subjectGroups.forEach((groupData, subjectName) => {
+                    const isSubjCollapsed = collapsedSubjects.has(subjectName);
                     const section = document.createElement('div');
                     section.className = 'space-y-1.5';
 
-                    // Header della materia (cliccabile per espandere/comprimere)
+                    // Header Materia (Drop target -> rimuove eventuale sottoclasse)
                     const headerBtn = document.createElement('button');
                     headerBtn.type = 'button';
                     headerBtn.className = 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200/80 transition-colors text-left';
                     headerBtn.innerHTML = `
                         <span class="flex items-center gap-2 min-w-0">
-                            <svg class="w-3.5 h-3.5 text-gray-500 shrink-0 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5 text-gray-500 shrink-0 transition-transform ${isSubjCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                             </svg>
                             <span class="text-xs font-bold uppercase tracking-wider text-[#C62828] truncate">${escapeHtml(subjectName)}</span>
                         </span>
-                        <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white text-gray-600 border border-gray-200 shrink-0">${groupPages.length}</span>
+                        <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white text-gray-600 border border-gray-200 shrink-0">${groupData.total}</span>
                     `;
                     headerBtn.addEventListener('click', () => {
                         if (collapsedSubjects.has(subjectName)) collapsedSubjects.delete(subjectName);
                         else collapsedSubjects.add(subjectName);
                         render();
                     });
+                    attachDropTarget(headerBtn, subjectName, '');
                     section.appendChild(headerBtn);
 
-                    // Lista pagine della materia
-                    if (!isCollapsed) {
-                        const listWrap = document.createElement('div');
-                        listWrap.className = 'space-y-1.5 pl-1';
+                    if (!isSubjCollapsed) {
+                        const bodyWrap = document.createElement('div');
+                        bodyWrap.className = 'space-y-1.5 pl-1.5';
 
-                        groupPages.forEach(page => {
-                            const isActive = page.id === activePageId;
-                            const item = document.createElement('div');
-                            item.className = `group flex items-start justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                                isActive
-                                    ? 'bg-blue-50 border-[#1565C0] shadow-sm'
-                                    : 'bg-white border-gray-200 hover:bg-gray-50'
-                            }`;
-                            item.innerHTML = `
-                                <div class="min-w-0 flex-1">
-                                    <p class="text-sm font-semibold truncate ${isActive ? 'text-[#1565C0]' : 'text-[#1F2937]'}">${escapeHtml(page.title)}</p>
-                                    <p class="text-xs text-gray-500 truncate mt-0.5">${escapeHtml(page.filename)}</p>
-                                </div>
-                                <div class="flex items-center gap-0.5 shrink-0">
-                                    <button type="button" title="Modifica titolo e materia"
-                                            class="edit-btn p-1.5 rounded-lg text-gray-400 hover:text-[#1565C0] hover:bg-blue-100/70 transition-colors">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                        </svg>
-                                    </button>
-                                    <button type="button" title="Elimina pagina"
-                                            class="delete-btn p-1.5 rounded-lg text-gray-400 hover:text-[#C62828] hover:bg-red-50 transition-colors">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                            `;
-                            item.addEventListener('click', (e) => {
-                                if (e.target.closest('.delete-btn') || e.target.closest('.edit-btn')) return;
-                                activePageId = page.id;
-                                render();
-                                toggleMobileSidebar(false);
-                            });
-                            item.querySelector('.edit-btn').addEventListener('click', () => openEditModal(page.id));
-                            item.querySelector('.delete-btn').addEventListener('click', () => deletePage(page.id));
-                            listWrap.appendChild(item);
+                        // Appunti direttamente nella materia
+                        groupData.direct.forEach(page => {
+                            bodyWrap.appendChild(createPageCard(page));
                         });
-                        section.appendChild(listWrap);
+
+                        // Sottoclassi
+                        groupData.subclasses.forEach((subPages, subName) => {
+                            const key = subclassKey(subjectName, subName);
+                            const isSubCollapsed = collapsedSubclasses.has(key);
+
+                            const subWrap = document.createElement('div');
+                            subWrap.className = 'space-y-1 pt-1';
+
+                            const subHeader = document.createElement('button');
+                            subHeader.type = 'button';
+                            subHeader.className = 'w-full flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-blue-50/70 hover:bg-blue-100/80 border border-blue-100 transition-colors text-left';
+                            subHeader.innerHTML = `
+                                <span class="flex items-center gap-1.5 min-w-0">
+                                    <svg class="w-3 h-3 text-[#1565C0] shrink-0 transition-transform ${isSubCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                    <span class="text-xs font-semibold text-[#1565C0] truncate">${escapeHtml(subName)}</span>
+                                </span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white text-[#1565C0] border border-blue-100 shrink-0">${subPages.length}</span>
+                            `;
+                            subHeader.addEventListener('click', () => {
+                                if (collapsedSubclasses.has(key)) collapsedSubclasses.delete(key);
+                                else collapsedSubclasses.add(key);
+                                render();
+                            });
+                            attachDropTarget(subHeader, subjectName, subName);
+                            subWrap.appendChild(subHeader);
+
+                            if (!isSubCollapsed) {
+                                const subList = document.createElement('div');
+                                subList.className = 'space-y-1.5 pl-3 border-l-2 border-blue-100 ml-2';
+                                subPages.forEach(page => {
+                                    subList.appendChild(createPageCard(page));
+                                });
+                                subWrap.appendChild(subList);
+                            }
+
+                            bodyWrap.appendChild(subWrap);
+                        });
+
+                        section.appendChild(bodyWrap);
                     }
 
                     pagesList.appendChild(section);
@@ -783,6 +1050,7 @@
             }
 
             // Render area principale
+            if (isEditingContent) setContentEditMode(false);
             const activePage = pages.find(p => p.id === activePageId);
             if (!activePage) {
                 welcomeView.classList.remove('hidden');
@@ -793,6 +1061,13 @@
                 viewerView.classList.remove('hidden');
                 activeTitle.textContent = activePage.title;
                 activeSubject.textContent = normalizeSubject(activePage.subject);
+                const sub = normalizeSubclass(activePage.subclass);
+                if (sub) {
+                    activeSubclass.textContent = sub;
+                    activeSubclass.classList.remove('hidden');
+                } else {
+                    activeSubclass.classList.add('hidden');
+                }
                 activeFilename.textContent = activePage.filename;
                 noteIframe.srcdoc = activePage.content;
 
@@ -842,6 +1117,20 @@
             }
         });
 
+        downloadBtn.addEventListener('click', () => {
+            const activePage = pages.find(p => p.id === activePageId);
+            if (!activePage) return;
+            const blob = new Blob([activePage.content], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            const fname = activePage.filename.toLowerCase().endsWith('.html')
+                ? activePage.filename
+                : activePage.title.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_') + '.html';
+            a.download = fname || 'appunto.html';
+            a.click();
+            showToast('Download avviato!', 'success');
+        });
+
         openTabBtn.addEventListener('click', () => {
             const activePage = pages.find(p => p.id === activePageId);
             if (!activePage) return;
@@ -855,18 +1144,20 @@
                 noteIframe.contentWindow.focus();
                 noteIframe.contentWindow.print();
             } catch (err) {
-                showToast('Usa "Apri in nuova scheda" per stampare questa pagina.', 'info');
+                showToast('Usa "Nuova scheda" per stampare questa pagina.', 'info');
             }
         });
 
-        // Drag & Drop su tutta l'area principale
+        // Drag & Drop file dal PC sull'area principale (ignora drag interni delle card)
         let dragCounter = 0;
         dropZone.addEventListener('dragenter', (e) => {
+            if (draggedPageId) return;
             e.preventDefault();
             dragCounter++;
             dragOverlay.classList.remove('hidden');
         });
         dropZone.addEventListener('dragleave', (e) => {
+            if (draggedPageId) return;
             e.preventDefault();
             dragCounter--;
             if (dragCounter <= 0) {
@@ -874,8 +1165,12 @@
                 dragOverlay.classList.add('hidden');
             }
         });
-        dropZone.addEventListener('dragover', (e) => e.preventDefault());
+        dropZone.addEventListener('dragover', (e) => {
+            if (draggedPageId) return;
+            e.preventDefault();
+        });
         dropZone.addEventListener('drop', (e) => {
+            if (draggedPageId) return;
             e.preventDefault();
             dragCounter = 0;
             dragOverlay.classList.add('hidden');
@@ -898,14 +1193,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Convertitore di Appunti</title>
-    <!-- pdf.js per leggere file .pdf direttamente nel browser -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         body {
             margin: 0;
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -925,17 +1217,8 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-        header h1 {
-            margin: 0;
-            font-size: 1.25rem;
-            color: #C62828;
-        }
-        .toolbar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
+        header h1 { margin: 0; font-size: 1.25rem; color: #C62828; }
+        .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         button, .file-label {
             background-color: #FFFFFF;
             color: #1F2937;
@@ -947,28 +1230,12 @@
             cursor: pointer;
             transition: background-color 0.15s;
         }
-        button:hover, .file-label:hover {
-            background-color: #F3F4F6;
-        }
-        .btn-primary {
-            background-color: #C62828;
-            color: #FFFFFF;
-            border-color: #C62828;
-        }
-        .btn-primary:hover {
-            background-color: #B71C1C;
-        }
-        .btn-secondary {
-            background-color: #1565C0;
-            color: #FFFFFF;
-            border-color: #1565C0;
-        }
-        .btn-secondary:hover {
-            background-color: #0D47A1;
-        }
-        input[type="file"] {
-            display: none;
-        }
+        button:hover, .file-label:hover { background-color: #F3F4F6; }
+        .btn-primary { background-color: #C62828; color: #FFFFFF; border-color: #C62828; }
+        .btn-primary:hover { background-color: #B71C1C; }
+        .btn-secondary { background-color: #1565C0; color: #FFFFFF; border-color: #1565C0; }
+        .btn-secondary:hover { background-color: #0D47A1; }
+        input[type="file"] { display: none; }
         main {
             flex: 1;
             display: grid;
@@ -1011,13 +1278,7 @@
             border-radius: 4px;
             font-size: 0.85em;
         }
-        .input-legend .legend-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 14px;
-            margin-top: 4px;
-        }
-
+        .input-legend .legend-grid { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
         textarea {
             flex: 1;
             width: 100%;
@@ -1030,57 +1291,16 @@
             outline: none;
             color: #111827;
         }
-        #preview-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 28px 32px;
-            background-color: #FFFFFF;
-        }
-
-        /* Stili degli appunti formattati (tema chiaro) */
-        .notes-content h1 {
-            color: #C62828;
-            text-align: center;
-            border-bottom: 3px solid #E5E7EB;
-            padding-bottom: 12px;
-            margin-top: 0;
-        }
-        .notes-content h2 {
-            color: #C62828;
-            margin-top: 32px;
-            border-bottom: 2px solid #E5E7EB;
-            padding-bottom: 5px;
-        }
-        .notes-content h3 {
-            color: #C62828;
-            margin-top: 20px;
-            margin-bottom: 6px;
-        }
-        .notes-content .legend {
-            background-color: #F3F4F6;
-            border: 1px solid #D1D5DB;
-            padding: 10px 16px;
-            border-radius: 6px;
-            margin-bottom: 22px;
-            font-size: 0.88em;
-        }
-        .red { color: #C62828; }
-        .blue { color: #1565C0; }
-        .green { color: #2E7D32; }
-        .dark { color: #1F2937; }
+        #preview-scroll { flex: 1; overflow-y: auto; padding: 28px 32px; background-color: #FFFFFF; }
+        .notes-content h1 { color: #C62828; text-align: center; border-bottom: 3px solid #E5E7EB; padding-bottom: 12px; margin-top: 0; }
+        .notes-content h2 { color: #C62828; margin-top: 32px; border-bottom: 2px solid #E5E7EB; padding-bottom: 5px; }
+        .notes-content h3 { color: #C62828; margin-top: 20px; margin-bottom: 6px; }
+        .notes-content .legend { background-color: #F3F4F6; border: 1px solid #D1D5DB; padding: 10px 16px; border-radius: 6px; margin-bottom: 22px; font-size: 0.88em; }
+        .red { color: #C62828; } .blue { color: #1565C0; } .green { color: #2E7D32; } .dark { color: #1F2937; }
         .notes-content .orig span { color: inherit; }
-
-        .notes-content p {
-            margin: 8px 0;
-            line-height: 1.6;
-        }
-        .notes-content ul {
-            padding-left: 22px;
-            margin: 6px 0 12px 0;
-        }
-        .notes-content li {
-            margin-bottom: 6px;
-        }
+        .notes-content p { margin: 8px 0; line-height: 1.6; }
+        .notes-content ul { padding-left: 22px; margin: 6px 0 12px 0; }
+        .notes-content li { margin-bottom: 6px; }
         .code-box {
             background-color: #1E1E1E;
             border: 1px solid #3C3C3C;
@@ -1094,110 +1314,32 @@
             line-height: 1.5;
             white-space: pre;
         }
-        .notes-content table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 16px 0;
-            font-size: 0.92em;
-        }
-        .notes-content th, .notes-content td {
-            border: 1px solid #D1D5DB;
-            padding: 8px 10px;
-            text-align: left;
-        }
-        .notes-content th {
-            background-color: #F3F4F6;
-            color: #C62828;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 56px 24px;
-            border: 2px dashed #D1D5DB;
-            border-radius: 10px;
-            background-color: #F9FAFB;
-            margin-top: 12px;
-        }
-        .empty-state h2 {
-            margin: 0 0 10px 0;
-            border: none;
-            color: #C62828;
-            font-size: 1.35rem;
-        }
-        .empty-state p {
-            color: #4B5563 !important;
-            margin: 0 0 20px 0 !important;
-        }
-        .empty-state .file-label {
-            display: inline-block;
-            background-color: #C62828;
-            color: #FFFFFF;
-            border-color: #C62828;
-        }
-        .empty-state .file-label:hover {
-            background-color: #B71C1C;
-        }
-
-        /* Regole per stampa PDF a colori senza data/URL */
+        .notes-content table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.92em; }
+        .notes-content th, .notes-content td { border: 1px solid #D1D5DB; padding: 8px 10px; text-align: left; }
+        .notes-content th { background-color: #F3F4F6; color: #C62828; }
+        .empty-state { text-align: center; padding: 56px 24px; border: 2px dashed #D1D5DB; border-radius: 10px; background-color: #F9FAFB; margin-top: 12px; }
+        .empty-state h2 { margin: 0 0 10px 0; border: none; color: #C62828; font-size: 1.35rem; }
+        .empty-state p { color: #4B5563 !important; margin: 0 0 20px 0 !important; }
+        .empty-state .file-label { display: inline-block; background-color: #C62828; color: #FFFFFF; border-color: #C62828; }
+        .empty-state .file-label:hover { background-color: #B71C1C; }
         @media print {
-            @page {
-                margin: 0;
-            }
-            * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            body {
-                background-color: #FFFFFF;
-                height: auto;
-                display: block;
-                margin: 1.2cm;
-            }
-            header, .editor-panel, .input-legend, .empty-state {
-                display: none !important;
-            }
-            main {
-                display: block;
-                padding: 0;
-                overflow: visible;
-            }
-            .panel {
-                border: none;
-                overflow: visible;
-            }
-            .panel-header {
-                display: none !important;
-            }
-            #preview-scroll {
-                overflow: visible;
-                padding: 0;
-            }
-            .code-box, table {
-                page-break-inside: avoid;
-            }
+            @page { margin: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { background-color: #FFFFFF; height: auto; display: block; margin: 1.2cm; }
+            header, .editor-panel, .input-legend, .empty-state { display: none !important; }
+            main { display: block; padding: 0; overflow: visible; }
+            .panel { border: none; overflow: visible; }
+            .panel-header { display: none !important; }
+            #preview-scroll { overflow: visible; padding: 0; }
+            .code-box, table { page-break-inside: avoid; }
         }
-
         @media (max-width: 900px) {
-            main {
-                grid-template-columns: 1fr;
-                height: auto;
-                overflow: visible;
-            }
-            body {
-                height: auto;
-            }
-            textarea {
-                min-height: 260px;
-            }
+            main { grid-template-columns: 1fr; height: auto; overflow: visible; }
+            body { height: auto; }
+            textarea { min-height: 260px; }
         }
-        .alert-label
-        {
-            --tw-text-opacity: 1;
-            color: rgb(198 40 40 / var(--tw-text-opacity, 1));
-            --tw-border-opacity: 1;
-            border-color: rgb(254 202 202 / var(--tw-border-opacity, 1));
-            --tw-bg-opacity: 1;
-            background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));
+        .alert-label {
+            color: rgb(198 40 40);
             border: 1px solid #D1D5DB;
             padding: 8px 14px;
             border-radius: 6px;
@@ -1252,16 +1394,9 @@
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
-
         function escapeHtml(str) {
-            return str
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         }
-
-        // --- Lettura dei colori originali ---
-        // Da esadecimale a tag: R, V, B oppure '' (nero/grigio/bianco)
         function colorTag(hex) {
             if (!/^#?[0-9a-f]{6}$/i.test(hex || '')) return '';
             const [r, g, b] = hex.replace('#', '').match(/../g).map(x => parseInt(x, 16) / 255);
@@ -1272,8 +1407,6 @@
             if (h < 50 || h >= 320) return 'R';
             return h < 170 ? 'V' : 'B';
         }
-
-        // segments: [[testo, tag], ...] -> una riga nel formato del convertitore
         function buildLine(segments, prefix = '') {
             const merged = [];
             for (const [t, c] of segments) {
@@ -1287,7 +1420,6 @@
             if (merged.length === 1 && merged[0][1]) return `${prefix}[${merged[0][1]}] ${plain}`;
             return prefix + merged.map(([t, c]) => c ? `{${c}}${t}{/}` : t).join('').trim();
         }
-
         async function readDocx(arrayBuffer) {
             const zip = await JSZip.loadAsync(arrayBuffer);
             const xml = async name => zip.file(name)
@@ -1295,7 +1427,6 @@
             const all = (el, tag) => el ? Array.from(el.getElementsByTagName(tag)) : [];
             const kid = (el, tag) => el && Array.from(el.childNodes).find(n => n.nodeName === tag);
             const val = el => el ? el.getAttribute('w:val') : null;
-
             const styles = {};
             all(await xml('word/styles.xml'), 'w:style').forEach(s => {
                 styles[s.getAttribute('w:styleId')] = {
@@ -1306,7 +1437,6 @@
             });
             const styleColor = (id, depth = 0) => !styles[id] || depth > 10 ? null
                 : styles[id].color || styleColor(styles[id].base, depth + 1);
-
             function paragraph(p, inTable) {
                 const pPr = kid(p, 'w:pPr');
                 const pStyle = val(kid(pPr, 'w:pStyle'));
@@ -1323,7 +1453,6 @@
                     : kid(pPr, 'w:numPr') ? '- ' : '';
                 return buildLine(segments, prefix);
             }
-
             const doc = await xml('word/document.xml');
             const out = [];
             (function walk(el) {
@@ -1340,12 +1469,10 @@
             })(all(doc, 'w:body')[0]);
             return out.join('\n');
         }
-
         async function readPdfPage(page) {
             const content = await page.getTextContent();
             const ops = await page.getOperatorList();
             const OPS = pdfjsLib.OPS;
-            // Sequenza dei caratteri disegnati, ciascuno con il suo colore
             const chars = [];
             const stack = [];
             let color = '';
@@ -1361,7 +1488,6 @@
                     });
                 }
             });
-
             let pos = 0, last = '', segments = [];
             const out = [];
             for (const item of content.items) {
@@ -1378,7 +1504,6 @@
             out.push(buildLine(segments));
             return out.join('\n');
         }
-
         function formatInline(text) {
             const codeTokens = [];
             let s = text.replace(/`([^`]+)`/g, (_, code) => {
@@ -1386,7 +1511,6 @@
                 codeTokens.push(`<code>${escapeHtml(code)}</code>`);
                 return `@@CODE${idx}@@`;
             });
-
             s = escapeHtml(s);
             s = s.replace(/\b(Esempio|Es\.|Esempi|es|ES)\s*:/gi, '<span class="green"><strong>es:</strong></span>');
             s = s.replace(/\b(Definizione|Def\.|Avvertenza|Attenzione|Nota importante|Nota)\s*:/gi, '<span class="red"><strong>def:</strong></span>');
@@ -1395,19 +1519,15 @@
             s = s.replace(/@@CODE(\d+)@@/g, (_, i) => codeTokens[Number(i)]);
             return s;
         }
-
         function looksLikeCodeLine(line) {
             const t = line.trim();
             if (!t) return false;
-            if (/^(MOV|MOVS|ADD|ADDS|SUB|SUBS|CMP|LDR|STR|BNE|BGT|BLT|BLO|BCC|BEQ|B|BL|PUSH|POP|NOP|LSL|LSR|ASR|ROR|AND|ORR|EOR|BIC|TST)\b/i.test(t) && (/#|\[|\]|\bR\d+\b/i.test(t))) {
-                return true;
-            }
+            if (/^(MOV|MOVS|ADD|ADDS|SUB|SUBS|CMP|LDR|STR|BNE|BGT|BLT|BLO|BCC|BEQ|B|BL|PUSH|POP|NOP|LSL|LSR|ASR|ROR|AND|ORR|EOR|BIC|TST)\b/i.test(t) && (/#|\[|\]|\bR\d+\b/i.test(t))) return true;
             if (/^[A-Za-z_][A-Za-z0-9_]*\s+(DCD|DCB|DCW|FILL|EQU|SPACE)\b/i.test(t)) return true;
             if (/^[\w.]+:\s*(;.*)?$/.test(t)) return true;
             if (/^;/.test(t)) return true;
             return false;
         }
-
         function parseNotes(text) {
             const lines = text.split(/\r?\n/);
             let html = `<div class="legend">
@@ -1417,13 +1537,7 @@
                 <span class="green">■ Verde = Esempi</span> &nbsp;|&nbsp;
                 <span class="dark">■ Scuro = Informazioni generali / elenchi</span>
             </div>`;
-
-            let inCode = false;
-            let codeBuffer = [];
-            let tableRows = [];
-            let inList = false;
-            let currentSection = '';
-
+            let inCode = false, codeBuffer = [], tableRows = [], inList = false, currentSection = '';
             function flushTable() {
                 if (tableRows.length === 0) return;
                 html += '<table>';
@@ -1434,212 +1548,85 @@
                 html += '</table>';
                 tableRows = [];
             }
-
-            function closeList() {
-                if (inList) {
-                    html += '</ul>';
-                    inList = false;
-                }
-            }
-
+            function closeList() { if (inList) { html += '</ul>'; inList = false; } }
             function flushCode() {
                 if (codeBuffer.length > 0) {
                     html += `<div class="code-box">${escapeHtml(codeBuffer.join('\n'))}</div>`;
                     codeBuffer = [];
                 }
             }
-
             for (let i = 0; i < lines.length; i++) {
-                const raw = lines[i];
-                const trimmed = raw.trim();
-
-                if (trimmed.startsWith('```')) {
-                    flushTable();
-                    closeList();
-                    if (inCode) {
-                        flushCode();
-                        inCode = false;
-                    } else {
-                        inCode = true;
-                    }
-                    continue;
-                }
-                if (inCode) {
-                    codeBuffer.push(raw);
-                    continue;
-                }
-
-                if (looksLikeCodeLine(raw)) {
-                    flushTable();
-                    closeList();
-                    codeBuffer.push(raw);
-                    continue;
-                } else if (codeBuffer.length > 0 && !trimmed) {
-                    const nextTrim = (lines[i + 1] || '').trim();
-                    if (!looksLikeCodeLine(nextTrim)) {
-                        flushCode();
-                    } else {
-                        codeBuffer.push('');
-                    }
-                    continue;
-                } else if (codeBuffer.length > 0) {
-                    flushCode();
-                }
-
-                if (!trimmed) {
-                    flushTable();
-                    closeList();
-                    continue;
-                }
-
+                const raw = lines[i], trimmed = raw.trim();
+                if (trimmed.startsWith('```')) { flushTable(); closeList(); if (inCode) { flushCode(); inCode = false; } else inCode = true; continue; }
+                if (inCode) { codeBuffer.push(raw); continue; }
+                if (looksLikeCodeLine(raw)) { flushTable(); closeList(); codeBuffer.push(raw); continue; }
+                else if (codeBuffer.length > 0 && !trimmed) { const nextTrim = (lines[i + 1] || '').trim(); if (!looksLikeCodeLine(nextTrim)) flushCode(); else codeBuffer.push(''); continue; }
+                else if (codeBuffer.length > 0) flushCode();
+                if (!trimmed) { flushTable(); closeList(); continue; }
                 if (trimmed.includes('|')) {
                     closeList();
                     if (/^[\|\-\s:]+$/.test(trimmed)) continue;
-                    const cols = trimmed.split('|').filter((c, idx, arr) => {
-                        if (idx === 0 && c.trim() === '') return false;
-                        if (idx === arr.length - 1 && c.trim() === '') return false;
-                        return true;
-                    });
+                    const cols = trimmed.split('|').filter((c, idx, arr) => !((idx === 0 || idx === arr.length - 1) && c.trim() === ''));
                     tableRows.push(cols);
                     continue;
-                } else {
-                    flushTable();
-                }
-
-                if (trimmed.startsWith('### ')) {
-                    closeList();
-                    html += `<h3>${escapeHtml(trimmed.slice(4))}</h3>`;
-                } else if (trimmed.startsWith('## ')) {
-                    closeList();
-                    const title = trimmed.slice(3);
-                    currentSection = title.toLowerCase();
-                    html += `<h2>${escapeHtml(title)}</h2>`;
-                } else if (trimmed.startsWith('# ')) {
-                    closeList();
-                    html += `<h1>${escapeHtml(trimmed.slice(2))}</h1>`;
-                } else if (/^\[(R|B|V|N)\]\s*/i.test(trimmed)) {
+                } else flushTable();
+                if (trimmed.startsWith('### ')) { closeList(); html += `<h3>${escapeHtml(trimmed.slice(4))}</h3>`; }
+                else if (trimmed.startsWith('## ')) { closeList(); const title = trimmed.slice(3); currentSection = title.toLowerCase(); html += `<h2>${escapeHtml(title)}</h2>`; }
+                else if (trimmed.startsWith('# ')) { closeList(); html += `<h1>${escapeHtml(trimmed.slice(2))}</h1>`; }
+                else if (/^\[(R|B|V|N)\]\s*/i.test(trimmed)) {
                     closeList();
                     const match = trimmed.match(/^\[(R|B|V|N)\]\s*(.*)/i);
-                    const tag = match[1].toUpperCase();
-                    const content = match[2];
+                    const tag = match[1].toUpperCase(), content = match[2];
                     const colorClass = tag === 'R' ? 'red' : tag === 'V' ? 'green' : tag === 'N' ? 'dark' : 'blue';
-                    const weightOpen = (tag === 'R' || tag === 'V') ? '<strong>' : '';
-                    const weightClose = (tag === 'R' || tag === 'V') ? '</strong>' : '';
-                    html += `<p><span class="${colorClass}">${weightOpen}${formatInline(content)}${weightClose}</span></p>`;
+                    const wO = (tag === 'R' || tag === 'V') ? '<strong>' : '', wC = (tag === 'R' || tag === 'V') ? '</strong>' : '';
+                    html += `<p><span class="${colorClass}">${wO}${formatInline(content)}${wC}</span></p>`;
                 } else if (/^[•\-*▪▸]\s+/.test(trimmed)) {
                     let itemText = trimmed.replace(/^[•\-*▪▸]\s+/, '');
-                    if (!inList) {
-                        html += '<ul>';
-                        inList = true;
-                    }
+                    if (!inList) { html += '<ul>'; inList = true; }
                     const tagMatch = itemText.match(/^\[(R|B|V|N)\]\s*(.*)/i);
                     if (tagMatch) {
-                        const tag = tagMatch[1].toUpperCase();
-                        const body = tagMatch[2];
+                        const tag = tagMatch[1].toUpperCase(), body = tagMatch[2];
                         const colorClass = tag === 'R' ? 'red' : tag === 'V' ? 'green' : tag === 'N' ? 'dark' : 'blue';
                         html += `<li><span class="${colorClass}">${formatInline(body)}</span></li>`;
-                    } else if (/^esempio\s*:/i.test(itemText)) {
-                        html += `<li><span class="green"><strong>${formatInline(itemText)}</strong></span></li>`;
-                    } else if (/^(definizione|avvertenza|attenzione|nota)\s*:/i.test(itemText)) {
-                        html += `<li><span class="red"><strong>${formatInline(itemText)}</strong></span></li>`;
-                    } else {
-                        html += `<li><span class="dark">${formatInline(itemText)}</span></li>`;
-                    }
+                    } else if (/^esempio\s*:/i.test(itemText)) html += `<li><span class="green"><strong>${formatInline(itemText)}</strong></span></li>`;
+                    else if (/^(definizione|avvertenza|attenzione|nota)\s*:/i.test(itemText)) html += `<li><span class="red"><strong>${formatInline(itemText)}</strong></span></li>`;
+                    else html += `<li><span class="dark">${formatInline(itemText)}</span></li>`;
                 } else if (/^(definizione|def\.|avvertenza|attenzione|nota importante|teorema|assioma)\s*[:(]/i.test(trimmed)) {
-                    closeList();
-                    html += `<p><span class="red"><strong>${formatInline(trimmed)}</strong></span></p>`;
+                    closeList(); html += `<p><span class="red"><strong>${formatInline(trimmed)}</strong></span></p>`;
                 } else if (/^(esempio|es\.|esempi)\s*[:\-–]/i.test(trimmed) || (/\b(esempio|e\.g\.)\s*:/i.test(trimmed) && trimmed.length < 180)) {
-                    closeList();
-                    html += `<p><span class="green"><strong>${formatInline(trimmed)}</strong></span></p>`;
+                    closeList(); html += `<p><span class="green"><strong>${formatInline(trimmed)}</strong></span></p>`;
                 } else if (/\besempio\s*:/i.test(trimmed)) {
                     closeList();
                     const parts = trimmed.split(/(esempio\s*:.*)/i);
-                    const before = parts[0] ? `<span class="blue">${formatInline(parts[0].trim())}</span>` : '';
-                    const ex = parts[1] ? `<br><span class="green"><strong>${formatInline(parts[1].trim())}</strong></span>` : '';
-                    html += `<p>${before}${ex}</p>`;
+                    html += `<p>${parts[0] ? `<span class="blue">${formatInline(parts[0].trim())}</span>` : ''}${parts[1] ? `<br><span class="green"><strong>${formatInline(parts[1].trim())}</strong></span>` : ''}</p>`;
                 } else if (/^(riepilogo|panoramica|introduzione|indice)\b/i.test(trimmed) || currentSection.includes('riepilogo')) {
-                    closeList();
-                    html += `<p><span class="dark">${formatInline(trimmed)}</span></p>`;
-                } else {
-                    closeList();
-                    html += `<p><span class="blue">${formatInline(trimmed)}</span></p>`;
-                }
+                    closeList(); html += `<p><span class="dark">${formatInline(trimmed)}</span></p>`;
+                } else { closeList(); html += `<p><span class="blue">${formatInline(trimmed)}</span></p>`; }
             }
-
-            flushCode();
-            closeList();
-            flushTable();
+            flushCode(); closeList(); flushTable();
             return html;
         }
-
-        const inputEl = document.getElementById('input-text');
-        const previewEl = document.getElementById('preview');
-        const statusEl = document.getElementById('status-msg');
-
+        const inputEl = document.getElementById('input-text'), previewEl = document.getElementById('preview'), statusEl = document.getElementById('status-msg');
         function render() {
             if (!inputEl.value.trim()) {
-                previewEl.innerHTML = `
-                    <div class="empty-state">
-                        <h2>Nessun appunto caricato</h2>
-                        <p>Seleziona un file <strong>.PDF</strong>, <strong>.DOCX</strong>, <strong>.DOC</strong>, <strong>.TXT</strong> o <strong>.MD</strong> oppure incolla il testo a sinistra per generare la pagina.</p>
-                        <label class="file-label" for="file-input">Scegli file da caricare</label>
-                    </div>`;
+                previewEl.innerHTML = `<div class="empty-state"><h2>Nessun appunto caricato</h2><p>Seleziona un file <strong>.PDF</strong>, <strong>.DOCX</strong>, <strong>.DOC</strong>, <strong>.TXT</strong> o <strong>.MD</strong> oppure incolla il testo a sinistra per generare la pagina.</p><label class="file-label" for="file-input">Scegli file da caricare</label></div>`;
                 return;
             }
             previewEl.innerHTML = parseNotes(inputEl.value);
         }
-
         inputEl.addEventListener('input', render);
-
         function downloadHTML() {
-            const fullHtml = `<!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Appunti Esportati</title>
-<style>
-body { background:#FAFAFA; color:#1F2937; font-family:'Segoe UI',Roboto,Arial,sans-serif; line-height:1.6; padding:30px 20px; margin:0; }
-.container { max-width:960px; margin:0 auto; background:#FFF; padding:40px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.08); }
-h1,h2,h3 { color:#C62828; }
-h1 { text-align:center; border-bottom:3px solid #E5E7EB; padding-bottom:12px; margin-top:0; }
-h2 { border-bottom:2px solid #E5E7EB; padding-bottom:5px; margin-top:32px; }
-.legend { background:#F3F4F6; border:1px solid #D1D5DB; padding:12px 16px; border-radius:6px; margin-bottom:22px; font-size:0.9em; }
-.red { color:#C62828; } .blue { color:#1565C0; } .green { color:#2E7D32; } .dark { color:#1F2937; } .orig span { color:inherit; }
-.code-box { background:#1E1E1E; border:1px solid #3C3C3C; border-radius:6px; padding:14px; font-family:Consolas,monospace; color:#D4D4D4; white-space:pre; overflow-x:auto; margin:12px 0; }
-table { width:100%; border-collapse:collapse; margin:16px 0; font-size:0.92em; }
-th,td { border:1px solid #D1D5DB; padding:8px 10px; text-align:left; }
-th { background:#F3F4F6; color:#C62828; }
-.btn-pdf { background:#C62828; color:#FFF; border:none; padding:10px 18px; border-radius:6px; font-weight:bold; cursor:pointer; display:block; margin:0 auto 20px auto; }
-@media print {
-  @page { margin: 0; }
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { background:#FFF; margin:1.2cm; padding:0; }
-  .container { box-shadow:none; padding:0; max-width:100%; }
-  .btn-pdf { display:none; }
-  .code-box, table { page-break-inside: avoid; }
-}
-</style>
-</head>
-<body>
-<div class="container">
-<button class="btn-pdf" onclick="window.print()">Stampa / Salva PDF</button>
-${previewEl.innerHTML}
-</div>
-</body>
-</html>`;
+            const fullHtml = `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Appunti Esportati</title><style>body{background:#FAFAFA;color:#1F2937;font-family:'Segoe UI',Roboto,Arial,sans-serif;line-height:1.6;padding:30px 20px;margin:0;}.container{max-width:960px;margin:0 auto;background:#FFF;padding:40px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.08);}h1,h2,h3{color:#C62828;}h1{text-align:center;border-bottom:3px solid #E5E7EB;padding-bottom:12px;margin-top:0;}h2{border-bottom:2px solid #E5E7EB;padding-bottom:5px;margin-top:32px;}.legend{background:#F3F4F6;border:1px solid #D1D5DB;padding:12px 16px;border-radius:6px;margin-bottom:22px;font-size:0.9em;}.red{color:#C62828;}.blue{color:#1565C0;}.green{color:#2E7D32;}.dark{color:#1F2937;}.orig span{color:inherit;}.code-box{background:#1E1E1E;border:1px solid #3C3C3C;border-radius:6px;padding:14px;font-family:Consolas,monospace;color:#D4D4D4;white-space:pre;overflow-x:auto;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:0.92em;}th,td{border:1px solid #D1D5DB;padding:8px 10px;text-align:left;}th{background:#F3F4F6;color:#C62828;}.btn-pdf{background:#C62828;color:#FFF;border:none;padding:10px 18px;border-radius:6px;font-weight:bold;cursor:pointer;display:block;margin:0 auto 20px auto;}@media print{@page{margin:0;}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{background:#FFF;margin:1.2cm;padding:0;}.container{box-shadow:none;padding:0;max-width:100%;}.btn-pdf{display:none;}.code-box,table{page-break-inside:avoid;}}</style></head><body><div class="container"><button class="btn-pdf" onclick="window.print()">Stampa / Salva PDF</button>${previewEl.innerHTML}</div></body></html>`;
             const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = 'appunti_formattati.html';
             a.click();
         }
-
         document.getElementById('file-input').addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             statusEl.textContent = 'Caricamento file...';
-
             const lowerName = file.name.toLowerCase();
             if (lowerName.endsWith('.pdf')) {
                 try {
@@ -1650,81 +1637,42 @@ ${previewEl.innerHTML}
                         const page = await pdf.getPage(p);
                         fullText += `## Pagina ${p}\n` + await readPdfPage(page) + '\n\n';
                     }
-                    inputEl.value = fullText;
-                    render();
-                    statusEl.textContent = `PDF letto (${pdf.numPages} pagine)`;
-                } catch (err) {
-                    statusEl.textContent = 'Errore lettura PDF';
-                    alert('Impossibile leggere il PDF: ' + err.message);
-                }
+                    inputEl.value = fullText; render(); statusEl.textContent = `PDF letto (${pdf.numPages} pagine)`;
+                } catch (err) { statusEl.textContent = 'Errore lettura PDF'; alert('Impossibile leggere il PDF: ' + err.message); }
             } else if (lowerName.endsWith('.docx')) {
                 try {
                     const arrayBuffer = await file.arrayBuffer();
                     const title = file.name.replace(/\.docx$/i, '');
                     inputEl.value = `# ${title}\n\n` + (await readDocx(arrayBuffer)).trim();
-                    render();
-                    statusEl.textContent = 'DOCX letto';
-                } catch (err) {
-                    statusEl.textContent = 'Errore lettura DOCX';
-                    alert('Impossibile leggere il DOCX: ' + err.message);
-                }
+                    render(); statusEl.textContent = 'DOCX letto';
+                } catch (err) { statusEl.textContent = 'Errore lettura DOCX'; alert('Impossibile leggere il DOCX: ' + err.message); }
             } else if (lowerName.endsWith('.doc')) {
                 try {
                     const arrayBuffer = await file.arrayBuffer();
-                    // Prova prima con mammoth (alcuni file rinominati .doc sono in realtà DOCX)
                     try {
                         const result = await mammoth.extractRawText({ arrayBuffer });
                         if (result.value && result.value.trim().length > 0) {
-                            const title = file.name.replace(/\.doc$/i, '');
-                            inputEl.value = `# ${title}\n\n` + result.value.trim();
-                            render();
-                            statusEl.textContent = 'DOC letto';
-                            return;
+                            inputEl.value = `# ${file.name.replace(/\.doc$/i, '')}\n\n` + result.value.trim();
+                            render(); statusEl.textContent = 'DOC letto'; return;
                         }
                     } catch (_) {}
-
-                    // Fallback binario per file .doc legacy (estrazione stringhe leggibili)
                     const bytes = new Uint8Array(arrayBuffer);
-                    let rawText = '';
-                    let current = '';
+                    let rawText = '', current = '';
                     for (let i = 0; i < bytes.length; i++) {
                         const b = bytes[i];
-                        if ((b >= 32 && b <= 126) || b === 10 || b === 13 || b === 9 || (b >= 192 && b <= 255)) {
-                            current += String.fromCharCode(b);
-                        } else {
-                            if (current.trim().length >= 4) {
-                                rawText += current.trim() + '\n';
-                            }
-                            current = '';
-                        }
+                        if ((b >= 32 && b <= 126) || b === 10 || b === 13 || b === 9 || (b >= 192 && b <= 255)) current += String.fromCharCode(b);
+                        else { if (current.trim().length >= 4) rawText += current.trim() + '\n'; current = ''; }
                     }
                     if (current.trim().length >= 4) rawText += current.trim() + '\n';
-
-                    const cleaned = rawText
-                        .replace(/\r/g, '')
-                        .replace(/(Normal|Microsoft Word|Document|MSWordDoc|Word\.Document\.\d+)/g, '')
-                        .replace(/\n{3,}/g, '\n\n')
-                        .trim();
-
-                    if (!cleaned) {
-                        throw new Error('Formato .doc binario non estraibile nel browser. Convertilo in .docx o .pdf.');
-                    }
-                    const title = file.name.replace(/\.doc$/i, '');
-                    inputEl.value = `# ${title}\n\n` + cleaned;
-                    render();
-                    statusEl.textContent = 'DOC letto (estrazione parziale)';
-                } catch (err) {
-                    statusEl.textContent = 'Errore lettura DOC';
-                    alert('Impossibile leggere il DOC: ' + err.message);
-                }
+                    const cleaned = rawText.replace(/\r/g, '').replace(/(Normal|Microsoft Word|Document|MSWordDoc|Word\.Document\.\d+)/g, '').replace(/\n{3,}/g, '\n\n').trim();
+                    if (!cleaned) throw new Error('Formato .doc binario non estraibile nel browser. Convertilo in .docx o .pdf.');
+                    inputEl.value = `# ${file.name.replace(/\.doc$/i, '')}\n\n` + cleaned;
+                    render(); statusEl.textContent = 'DOC letto (estrazione parziale)';
+                } catch (err) { statusEl.textContent = 'Errore lettura DOC'; alert('Impossibile leggere il DOC: ' + err.message); }
             } else {
-                const text = await file.text();
-                inputEl.value = text;
-                render();
-                statusEl.textContent = 'File caricato';
+                inputEl.value = await file.text(); render(); statusEl.textContent = 'File caricato';
             }
         });
-
         render();
     </script>
 </body>
@@ -1735,7 +1683,6 @@ ${previewEl.innerHTML}
         const converterFrame = document.getElementById('converter-frame');
         function showSection() {
             const open = location.hash === '#convertitore';
-            // Creato solo la prima volta, così il testo resta quando si torna indietro
             if (open && !converterFrame.srcdoc) {
                 converterFrame.srcdoc = '<!DOCTYPE html>' + document.getElementById('converter-template').innerHTML;
             }
@@ -1749,3 +1696,4 @@ ${previewEl.innerHTML}
     </script>
 </body>
 </html>
+```[cite: 1]
